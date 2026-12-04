@@ -387,7 +387,7 @@ function RescueSummary({ view, onSettings, onRestart }: { view: Omit<RunState, '
             <li key={question.id}>
               <strong className="text-sm">{question.index}. {question.prompt}</strong>
               <span className={result === 'correct' ? 'text-teal-200' : 'text-amber-200'}>
-                {result === 'correct' ? '答對' : chosen === null ? '未作答' : `作答：${chosen}`} · 答案：{question.correctAnswer}
+                {result === 'correct' ? '答對' : chosen === null ? '未作答' : `選了 ${chosen}`} · {question.solution ?? `答案 ${question.correctAnswer}`}
               </span>
             </li>
           ))}

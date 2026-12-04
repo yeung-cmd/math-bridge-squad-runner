@@ -1,7 +1,8 @@
 // 每種運算各用一副題卡，加法和乘法的交換算式當作同一題。
-function cannonQuestions(level, limit, choiceCount = 2) {
+function cannonQuestions(level, limit, choiceCount = 2, stage = 0) {
   const decks = new Map();
   let operations = [];
+  let questionCount = 0;
   function shuffle(items) {
     for (let i = items.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -28,6 +29,19 @@ function cannonQuestions(level, limit, choiceCount = 2) {
     if (!decks.get(op)?.length) decks.set(op, refill(op));
     const q = decks.get(op).pop();
     const { a, b, answer } = q;
+    const [left, right] = op !== '−' && Math.random() < .5 ? [b, a] : [a, b];
+    const equation = `${left} ${op} ${right} ＝ ${answer}`;
+    questionCount++;
+    if (stage > 0 && questionCount % 3 === 0) {
+      const min = op === '×' ? 2 : 1;
+      const max = op === '×' ? 9 : limit;
+      const guesses = [right - 1, right + 1, left, right - 2, right + 2];
+      const options = [...new Set(guesses)].filter(value => value >= min && value <= max && value !== right);
+      return {
+        ...q, answer: right, prompt: `${left} ${op} □ ＝ ${answer}`, solution: equation,
+        options: shuffle([right, ...shuffle(options).slice(0, choiceCount - 1)])
+      };
+    }
     const likely = op === '×' ? [a * (b - 1), a * (b + 1), (a - 1) * b, (a + 1) * b, a + b]
       : op === '＋' ? [a % 10 + b % 10 >= 10 ? answer - 10 : answer + 10, answer - 1, answer + 1]
       : [a % 10 < b % 10 ? answer + 10 : answer - 10, answer - 1, answer + 1];
@@ -35,8 +49,7 @@ function cannonQuestions(level, limit, choiceCount = 2) {
     const fallback = [answer - 2, answer + 2, answer - 1, answer + 1]
       .filter(value => value >= 0 && value <= limit && value !== answer && !candidates.includes(value));
     const choices = [...shuffle(candidates), ...shuffle(fallback)].slice(0, choiceCount - 1);
-    const [left, right] = op !== '−' && Math.random() < .5 ? [b, a] : [a, b];
-    return { ...q, expression: `${left} ${op} ${right}`, options: shuffle([answer, ...choices]) };
+    return { ...q, prompt: `${left} ${op} ${right} ＝ ？`, solution: equation, options: shuffle([answer, ...choices]) };
   };
 }
 

@@ -128,7 +128,7 @@ export const SummaryView: React.FC<SummaryViewProps> = ({
                   </span>
                 )}
                 <span className="font-black text-amber-300">
-                  答案: {rec.correctAnswer}
+                  {rec.solution ?? `答案 ${rec.correctAnswer}`}
                 </span>
               </div>
             </div>

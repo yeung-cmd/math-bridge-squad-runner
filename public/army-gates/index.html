@@ -699,7 +699,7 @@ function startStageCombat(stageIdx){
   // 更新答題大炮題庫（第三層進階改為三選一）
   const opMode = activeOpMode();
   const choiceCount = (stageIdx===2 && cfg.mathMode!=='addsub') ? 3 : 2;
-  G.nextMath = cannonQuestions(opMode==='addsub' ? 'addsub' : 'mul', cfg.range, choiceCount);
+  G.nextMath = cannonQuestions(opMode==='addsub' ? 'addsub' : 'mul', cfg.range, choiceCount, stageIdx);
   G.quizNext = G.t + 4.5;
 
   document.getElementById('lvlName').textContent = st.name;
@@ -762,7 +762,8 @@ function chooseGate(side){
   G.army=after; G.maxArmy=Math.max(G.maxArmy,G.army);
   const line=`${before} ${gText(s.g)} ＝ ${raw}`;
   const adjusted = raw === after ? '' : `（實際兵力 ${after} 人）`;
-  G.log.push({line:line+adjusted,best,better});
+  const comparison = alternative === null ? '' : `；另一道門 ${before}${gText(o.g)}，實得 ${alternative} 人`;
+  G.log.push({line:line+adjusted+comparison,best});
   const wx=SIDES[side].x;
   floatText(line.replace(/ /g,''), Math.max(-4.2,Math.min(4.2,wx)), 4.4, GATE_Z, {size:110,h:1.5,color:'#fff',stroke:GATE_COL[s.g.label?'g':s.g.op][2],life:1.1,vy:2.2});
   burst(wx,2,GATE_Z, s.g.op==='−'?0xff8a80:0xffd23f, 22, 6);
@@ -1367,7 +1368,7 @@ function offerQuiz(){
   quiz={q,phase:'question',remaining:cfg.quizSeconds,deadline:null,age:0};
   $('quizHeading').textContent = G.giants.some(g=>g.shielded) ? '破盾答題大炮' : '答題大炮';
   $('hint').style.display='none';
-  $('quizMath').textContent=q.expression+' ＝ ？';
+  $('quizMath').textContent=q.prompt;
   $('quizClock').textContent=cfg.quizSeconds+' 秒';
   $('quizTimer').max=cfg.quizSeconds; $('quizTimer').value=cfg.quizSeconds;
   $('quizTimer').hidden=false; $('quizResult').textContent='';
@@ -1384,9 +1385,9 @@ function answerQuiz(value){
   if(!quiz || quiz.phase!=='question' || paused || !running || G.stagePhase!=='combat') return;
   if(quiz.deadline!==null && performance.now()>=quiz.deadline) value=null;
   const q=quiz.q, correct=value===q.answer;
-  G.quizLog.push({expression:q.expression,answer:q.answer,chosen:value});
+  G.quizLog.push({solution:q.solution,answer:q.answer,chosen:value});
   quiz.phase=correct?'shot':'result';quiz.age=0;
-  $('quizMath').textContent=q.expression+' ＝ '+q.answer;
+  $('quizMath').textContent=q.solution;
   $('quizTimer').hidden=true; $('quizChoices').hidden=true;
   quizButtons.forEach(b=>b.disabled=true);
   $('quizClock').textContent='';
@@ -1466,7 +1467,7 @@ function reviewQuiz(){
   $('quizScore').textContent='答對 '+(G.quizLog.length-missed.length)+'／'+G.quizLog.length+' 題';
   $('quizErrors').replaceChildren(...missed.map(r=>{
     const item=document.createElement('li');
-    item.textContent=r.expression+' = '+r.answer+'（'+(r.chosen===null?'超時':'所選答案：'+r.chosen)+'）';
+    item.textContent=r.solution+'（'+(r.chosen===null?'未作答':'所選答案：'+r.chosen)+'）';
     return item;
   }));
 }
@@ -1542,7 +1543,7 @@ function endGame(win){
       }
     }
     $('stMax').textContent=G.maxArmy; $('stAcc').textContent=`${G.good}/${G.total}`; $('stTime').textContent=Math.round(G.t);
-    $('log').innerHTML = G.log.length ? G.log.slice(-40).map(l=>`<div class="${l.best?'ok':'no'}">${l.best?'✓':'✗'} ${l.line}${l.better?`（另一道門可得 ${l.better} 人）`:''}</div>`).join('') : '<div>未有選擇任何門</div>';
+    $('log').innerHTML = G.log.length ? G.log.slice(-40).map(l=>`<div class="${l.best?'ok':'no'}">${l.best?'✓':'✗'} ${l.line}</div>`).join('') : '<div>未有選擇任何門</div>';
     $('endMenu').style.display='flex';
   }, win?650:600);
 }

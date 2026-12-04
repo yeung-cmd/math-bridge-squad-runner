@@ -16,7 +16,7 @@ function label(op){return symbols[op[0]]+op[1]}
 function randInt(r,a,b){return a+Math.floor(r()*(b-a+1))}
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){let j=randInt(r,0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
 function seedRand(x){return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
-// 六回合一組，各路兩次最多。交替練習數字陷阱和相近結果的比較。
+// 六回合一組，各路兩次最多。每組三題須算完中路第二道門。
 function makeDeck(r){
   const cards=[];
   for(let w=0;w<3;w++){cards.push({w,trap:true,bait:w!==2},{w,trap:false,bait:false,close:true})}
@@ -35,6 +35,18 @@ function generateQuestion(s,card,previous,r=Math.random){
       if(middle===0)continue;
       const second=op(first[0]==='+'?'-':first[0]==='-'?'+':coin()?'+':'-',middle);
       ops=[[left],[first,second],[op(side(),initial)]];
+    }else if(card.close){
+      initial=7+(attempt%2);
+      const middleWins=card.w===1;
+      const middle=s.level===1
+        ? middleWins?[['-',2],['+',9]]:[['+',8],['-',4]]
+        : middleWins?[['*',2],['+',4]]:[['*',2],['-',4]];
+      const lead=s.level===1?7:6, other=s.level===1?4:2;
+      ops=[
+        [['+',middleWins?(s.level===1?4:9):card.w===0?lead:other]],
+        middle,
+        [['+',!middleWins&&card.w===2?lead:other]]
+      ];
     }else{
       initial=7+(attempt%2);
       const templates=s.level===1?[
@@ -53,13 +65,20 @@ function generateQuestion(s,card,previous,r=Math.random){
     const w=card.w;
     const secondBest=Math.max(...values.filter((_,i)=>i!==w));
     const gap=values[w]-secondBest;
-    if(gap<2 || (card.close && attempt<2400 && gap>5))continue;
+    if(gap<2)continue;
+    const middleFirst=calc(initial,ops[1][0]);
+    if(card.close){
+      // 只計第一道門會指向另一條路，而且首兩名都能增兵。
+      const wouldChooseWrong=w===1 ? middleFirst<secondBest : middleFirst>values[w];
+      if(!wouldChooseWrong||secondBest<=initial||gap>5)continue;
+    }
     const digits=ops.map(path=>Math.max(...path.map(op=>op[1]))),big=Math.max(...digits),where=digits.indexOf(big);
     const trap=digits.filter(v=>v===big).length===1 && where!==w;
     if(card.trap&&(!trap||(card.bait&&where!==2)))continue;
     const expr=ops.map((path,i)=>initial+path.map(label).join('')+'＝'+values[i]),key=expr.join('|');
     if(previous===key)continue;
-    return {n:initial,ops,values,w,trap,key,expr,gap,shots:[0,0,0],first:[false,false,false]}
+    const middleSteps=initial+label(ops[1][0])+'＝'+middleFirst+'，'+middleFirst+label(ops[1][1])+'＝'+values[1];
+    return {n:initial,ops,values,w,trap,key,expr,middleSteps,gap,shots:[0,0,0],first:[false,false,false]}
   }
 }
 // 各路徑以畫面上的位置表示，座標沿弧長取樣。迷宮兩端留有通道。
@@ -1385,12 +1404,12 @@ function syncHUD(){
 }
 function finish(){
  let b=game,win=b.end==='win';$('outcome').textContent=win?'勝利！':'差少少，再試一次！';let tot=Math.round(b.time),pct=Math.round(100*b.bestShots/Math.max(1,b.shots));
- $('stats').replaceChildren();for(let [k,val] of [['用時',Math.floor(tot/60)+' 分 '+tot%60+' 秒'],['消滅紅軍',b.kills+' 人'],['最佳路線選擇率',pct+'%'],['最佳路線炮數',b.bestShots+'／'+b.shots]]){
+ $('stats').replaceChildren();for(let [k,val] of [['用時',Math.floor(tot/60)+' 分 '+tot%60+' 秒'],['消滅紅軍',b.kills+' 人'],['射向最佳路線的比例',pct+'%'],['最佳路線炮數',b.bestShots+'／'+b.shots]]){
  let d=document.createElement('div'),s=document.createElement('small'),v=document.createElement('b');s.textContent=k;v.textContent=val;d.append(s,v);$('stats').append(d)}
  $('history').replaceChildren();b.list.forEach((q,i)=>{let row=document.createElement('div'),strong=document.createElement('strong'),detail=document.createElement('div'),top=mostShots(q.shots);
  let choice=top.length?top.map(l=>ROUTES[l]).join('、')+(top.length>1?'（並列）':''):'未發射';
  row.className='record';strong.textContent='第 '+(i+1)+' 回合　每炮 '+q.n+' 人';row.append(strong);
- q.expr.forEach((s,l)=>{let span=document.createElement('span');span.textContent=ROUTES[l]+' '+s;row.append(span)});
+ q.expr.forEach((s,l)=>{let span=document.createElement('span');span.textContent=ROUTES[l]+' '+(l===1?q.middleSteps:s);row.append(span)});
  detail.textContent='最佳：'+ROUTES[q.w]+'（比第二多 '+q.gap+' 人）　發射最多：'+choice+'　'+(top.length===1&&top[0]===q.w?'✓':'✗');row.append(detail);$('history').append(row)});
  showMode('result');$('results').scrollTop=0
 }

@@ -248,7 +248,7 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
       setCorrectCount((c) => Math.max(0, c - 1));
       setFloatingFeedback({
         text: `${submitted ? "再試一次" : "時間到"} · －${Math.min(troops - 1, lostTroops)} 士兵`,
-        subtext: `正確答案是 ${currentQuestion.correctAnswer}`,
+        subtext: currentQuestion.solution ?? `正確答案是 ${currentQuestion.correctAnswer}`,
         isPositive: false
       });
     }
@@ -260,6 +260,7 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
         prompt: currentQuestion.prompt,
         chosenAnswer,
         correctAnswer: currentQuestion.correctAnswer,
+        solution: currentQuestion.solution,
         isCorrect,
         troopsDelta: isCorrect
           ? currentQuestion.rewardTroops

@@ -36,6 +36,7 @@ export interface QuestionItem {
   numA?: number;
   numB?: number;
   operator?: '+' | '×';
+  solution?: string;
   leftOption: number;
   rightOption: number;
   correctLane: Lane;
@@ -50,6 +51,7 @@ export interface AnswerRecord {
   prompt: string;
   chosenAnswer: number | null;
   correctAnswer: number;
+  solution?: string;
   isCorrect: boolean;
   troopsDelta: number;
 }
