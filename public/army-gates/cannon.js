@@ -1,48 +1,42 @@
-// One shuffled deck per operation, reused until that operation's questions run out.
+// 每種運算各用一副題卡，加法和乘法的交換算式當作同一題。
 function cannonQuestions(level, limit, choiceCount = 2) {
   const decks = new Map();
   let operations = [];
   function shuffle(items) {
-    for (let i=items.length-1; i>0; i--) {
-      const j=Math.floor(Math.random()*(i+1));
-      [items[i],items[j]]=[items[j],items[i]];
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
     }
     return items;
   }
+  function refill(op) {
+    const cards = [];
+    const min = op === '×' ? 2 : 1;
+    const max = op === '×' ? Math.min(limit, 9) : limit;
+    for (let a = min; a <= max; a++) {
+      for (let b = min; b <= (op === '−' ? a : max); b++) {
+        if (op !== '−' && a > b) continue;
+        const answer = op === '＋' ? a + b : op === '−' ? a - b : a * b;
+        if (answer <= limit) cards.push({ a, b, op, answer });
+      }
+    }
+    return shuffle(cards);
+  }
   return () => {
-    if (!operations.length) operations=shuffle((level==='addsub'||level==='1') ? ['＋','−'] : ['＋','−','×']);
-    const op=operations.pop();
-    if (!decks.get(op)?.length) {
-      const items=[];
-      for(let a=1;a<=limit;a++) for(let b=1;b<=limit;b++) {
-        if(op==='×' && (a<2 || b<2 || a>9 || b>9)) continue;
-        const answer=op==='＋'?a+b:op==='−'?a-b:a*b;
-        if(answer>=0 && answer<=limit) items.push({a,b,op,answer});
-      }
-      decks.set(op,shuffle(items));
-    }
-    const q=decks.get(op).pop();
-    const candidates=[q.answer+1, q.answer-1, q.answer+2, q.answer-2, q.answer+10, q.answer-10];
-    if (op==='×') candidates.push(q.a+q.b, q.a*(q.b+1), q.a*(q.b-1), (q.a+1)*q.b, (q.a-1)*q.b);
-    else if (op==='＋') candidates.push(Math.abs(q.a-q.b));
-    else candidates.push(q.a+q.b);
-    const seen=new Set([q.answer]);
-    const valid=[];
-    for (const c of candidates) {
-      if (Number.isInteger(c) && c>=0 && c<=limit && !seen.has(c)) {
-        seen.add(c); valid.push(c);
-      }
-    }
-    const picked=shuffle(valid).slice(0, choiceCount-1);
-    if (picked.length < choiceCount-1) {
-      const pool=[];
-      for (let v=0; v<=limit; v++) if (!seen.has(v)) pool.push(v);
-      for (const v of shuffle(pool)) {
-        picked.push(v);
-        if (picked.length >= choiceCount-1) break;
-      }
-    }
-    return {...q, expression:q.a+' '+op+' '+q.b, options:shuffle([q.answer,...picked])};
+    if (!operations.length) operations = shuffle(level === 'addsub' || level === '1' ? ['＋', '−'] : ['＋', '−', '×']);
+    const op = operations.pop();
+    if (!decks.get(op)?.length) decks.set(op, refill(op));
+    const q = decks.get(op).pop();
+    const { a, b, answer } = q;
+    const likely = op === '×' ? [a * (b - 1), a * (b + 1), (a - 1) * b, (a + 1) * b, a + b]
+      : op === '＋' ? [a % 10 + b % 10 >= 10 ? answer - 10 : answer + 10, answer - 1, answer + 1]
+      : [a % 10 < b % 10 ? answer + 10 : answer - 10, answer - 1, answer + 1];
+    const candidates = [...new Set(likely)].filter(value => value >= 0 && value <= limit && value !== answer);
+    const fallback = [answer - 2, answer + 2, answer - 1, answer + 1]
+      .filter(value => value >= 0 && value <= limit && value !== answer && !candidates.includes(value));
+    const choices = [...shuffle(candidates), ...shuffle(fallback)].slice(0, choiceCount - 1);
+    const [left, right] = op !== '−' && Math.random() < .5 ? [b, a] : [a, b];
+    return { ...q, expression: `${left} ${op} ${right}`, options: shuffle([answer, ...choices]) };
   };
 }
 

@@ -96,16 +96,16 @@
       <span class="game-slot-badge">遊戲 03 · 3D 城堡攻堅</span>
     </div>
     <h1>數學大軍：攻城救公主</h1>
-    <p class="menu-lead">由外圍連破三道城牆，選出最大數學門壯大軍團，射倒各層巨人救出公主！</p>
+    <p class="menu-lead">由外圍連破三道城牆，算出兩道門各有多少士兵，選士兵較多的一道，射倒各層巨人救出公主！</p>
     <div class="medal-shelf" id="medalShelf">🛡️ 尚未救出王國公主・準備攻城！</div>
     <div class="settings-grid">
       <div class="row"><div class="lab">數學題型</div>
         <div class="opts" data-k="mathMode">
-          <button class="opt on" data-v="prog">漸進升級<span class="lvl-desc">一牆加減・二三牆乘</span></button>
+          <button class="opt on" data-v="prog">漸進升級<span class="lvl-desc">第一牆加減・第二、三牆加入乘法</span></button>
           <button class="opt" data-v="addsub">加減混合<span class="lvl-desc">全三牆加減</span></button>
           <button class="opt" data-v="mul">加減乘<span class="lvl-desc">全三牆含乘</span></button>
         </div></div>
-      <div class="row"><div class="lab">門上的數字</div>
+      <div class="row"><div class="lab">加減數及答題範圍</div>
         <div class="opts" data-k="range">
           <button class="opt" data-v="10">10以內</button>
           <button class="opt on" data-v="20">20以內</button>
@@ -472,21 +472,22 @@ function showBanner(text, ms=2400){
 
 // ---------------- 選擇門 ----------------
 const apply = (army, g) => g.op==='+' ? army+g.n : g.op==='−' ? army-g.n : army*g.n;
-const gText = g => g.label || (g.op + g.n);
+const gateResult = (army, gate) => Math.max(0, Math.min(999, apply(army, gate)));
+const gText = g => g.label || ((g.op === '+' ? '＋' : g.op) + g.n);
 function activeOpMode(){
   if (cfg.mathMode==='addsub') return 'addsub';
   if (cfg.mathMode==='mul') return 'mul';
   return (!G || G.stageIdx===0) ? 'addsub' : (G.stageIdx===1 ? 'mul' : 'adv');
 }
-function genGate(other){
+function drawGate(other){
   const M=cfg.range, mode=activeOpMode();
   const army = G ? G.army : 0;
   const plus = () => ({op:'+', n:R(1,M)});
-  const minus= () => ({op:'−', n:R(1,M)});
+  const minus= () => ({op:'−', n:R(1,Math.max(1, Math.min(M,army)))});
   const fmax = M<=10 ? 5 : 9;
   const timesArmy = () => ({op:'×', n: (army*3>150 || Math.random()<0.65) ? 2 : 3});
   const groupGate = (sign) => { let a=R(2,fmax), b=R(2,fmax); if (M<=20) while(a*b>M*2){ a=R(2,fmax); b=R(2,fmax); }
-    return {op:sign, n:a*b, label:`${sign}${a}×${b}`}; };
+    return {op:sign, n:a*b, label:`${sign==='+'?'＋':sign}(${a}×${b})`}; };
   let g;
   if (mode==='adv'){
     const r=Math.random();
@@ -513,11 +514,21 @@ function genGate(other){
     else if (other && other.op==='−') g = Math.random()<0.75 ? plus() : minus();
     else g = Math.random()<0.6 ? plus() : minus();
   }
-  if (other && apply(army,other)===apply(army,g)) {
-    if (g.op==='×') g.n = g.n===2 ? 3 : 2;
-    else { g.n = (g.n%M)+1; delete g.label; }
-  }
   return g;
+}
+function genGate(other){
+  const army = G.army;
+  const otherResult = other ? gateResult(army, other) : null;
+  const valid = gate => {
+    const result = apply(army, gate);
+    return result >= 0 && result <= 999 && result !== otherResult;
+  };
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const gate = drawGate(other);
+    if (valid(gate)) return gate;
+  }
+  const options = [{op:'+', n:1}, {op:'+', n:2}, {op:'−', n:1}, {op:'−', n:2}].filter(valid);
+  return options[R(0,options.length-1)];
 }
 const GATE_COL = { '+':[0x2f8cf0,0x6db8ff,'#103f86'], 'g':[0x8a4fe0,0xc4a0ff,'#3d1680'], '−':[0xe0413a,0xff8a80,'#7a0f0a'], '×':[0x8a4fe0,0xc4a0ff,'#3d1680'] };
 function makeGateMesh(g){
@@ -742,25 +753,25 @@ function feedback(text, good){
 function chooseGate(side){
   const s=G.gates[side]; if(!s.g || s.z < GATE_Z-3) return;
   const o=G.gates[side==='L'?'R':'L'];
-  const before=G.army, after=Math.max(0,Math.min(999,apply(before,s.g)));
-  let best=true, better=null;
-  if (o.g && o.z > GATE_Z-3){ const alt=apply(before,o.g); if (alt>apply(before,s.g)){ best=false; better=o.g; } }
-  else if (apply(before,s.g) < before){ best=false; }
+  const before=G.army, raw=apply(before,s.g), after=gateResult(before,s.g);
+  const alternative = o.g && o.z > GATE_Z-3 ? gateResult(before,o.g) : null;
+  const best = alternative === null ? after >= before : after >= alternative;
+  const better = alternative !== null && alternative > after ? alternative : null;
   G.lastGate=G.t;
   G.total++; if(best) G.good++;
   G.army=after; G.maxArmy=Math.max(G.maxArmy,G.army);
-  const opTxt = s.g.label ? `${s.g.op} (${s.g.label.slice(1)})` : `${s.g.op} ${s.g.n}`;
-  const line=`${before} ${opTxt} = ${apply(before,s.g)}`;
-  G.log.push({line, best, better: better ? gText(better) : null});
+  const line=`${before} ${gText(s.g)} ＝ ${raw}`;
+  const adjusted = raw === after ? '' : `（實際兵力 ${after} 人）`;
+  G.log.push({line:line+adjusted,best,better});
   const wx=SIDES[side].x;
-  floatText(`${before}${opTxt.replace(/ /g,'')}=${after}`, Math.max(-4.2,Math.min(4.2,wx)), 4.4, GATE_Z, {size:110,h:1.5,color:'#fff',stroke:GATE_COL[s.g.label?'g':s.g.op][2],life:1.1,vy:2.2});
+  floatText(line.replace(/ /g,''), Math.max(-4.2,Math.min(4.2,wx)), 4.4, GATE_Z, {size:110,h:1.5,color:'#fff',stroke:GATE_COL[s.g.label?'g':s.g.op][2],life:1.1,vy:2.2});
   burst(wx,2,GATE_Z, s.g.op==='−'?0xff8a80:0xffd23f, 22, 6);
   if (best){
-    feedback(better===null && s.g.op==='−' ? '✓' : '✓ 好選擇！', true);
+    feedback(alternative===after ? '兩道門的兵力相同' : `✓ 可得 ${after} 人`, true);
     beep(660,0.1); setTimeout(()=>beep(880,0.12),90);
     if (G.good%5===0 && G.level<4){ G.level++; floatText('攻擊力 +20%',Math.max(-4,Math.min(4,G.sx)),3.4,L.SQUAD_Z,{size:96,h:1.4,color:'#ffd23f',stroke:'#8a3b00',life:1.6}); }
   } else {
-    feedback(better ? `另一邊 ${gText(better)} 會更多` : '士兵減少了！', false);
+    feedback(better !== null ? `另一道門可得 ${better} 人` : '士兵減少了！', false);
     beep(200,0.2,'sawtooth',0.04);
     const front = G.giants[0];
     if (front){
@@ -1356,7 +1367,7 @@ function offerQuiz(){
   quiz={q,phase:'question',remaining:cfg.quizSeconds,deadline:null,age:0};
   $('quizHeading').textContent = G.giants.some(g=>g.shielded) ? '破盾答題大炮' : '答題大炮';
   $('hint').style.display='none';
-  $('quizMath').textContent=q.expression+' = ?';
+  $('quizMath').textContent=q.expression+' ＝ ？';
   $('quizClock').textContent=cfg.quizSeconds+' 秒';
   $('quizTimer').max=cfg.quizSeconds; $('quizTimer').value=cfg.quizSeconds;
   $('quizTimer').hidden=false; $('quizResult').textContent='';
@@ -1375,11 +1386,11 @@ function answerQuiz(value){
   const q=quiz.q, correct=value===q.answer;
   G.quizLog.push({expression:q.expression,answer:q.answer,chosen:value});
   quiz.phase=correct?'shot':'result';quiz.age=0;
-  $('quizMath').textContent=q.expression+' = '+q.answer;
+  $('quizMath').textContent=q.expression+' ＝ '+q.answer;
   $('quizTimer').hidden=true; $('quizChoices').hidden=true;
   quizButtons.forEach(b=>b.disabled=true);
   $('quizClock').textContent='';
-  $('quizResult').textContent=correct?'答對了！機關炮啟動！':value===null?'時間到，看看正確答案。':'再試一次，看看正確答案。';
+  $('quizResult').textContent=correct?'答對了！機關炮啟動！':value===null?'時間到，看看正確答案。':'比較你的選項和正確答案。';
   if(correct){
     cannon.start(G,reducedMotion.matches);
     document.body.classList.add('cannon-firing');
@@ -1531,7 +1542,7 @@ function endGame(win){
       }
     }
     $('stMax').textContent=G.maxArmy; $('stAcc').textContent=`${G.good}/${G.total}`; $('stTime').textContent=Math.round(G.t);
-    $('log').innerHTML = G.log.length ? G.log.slice(-40).map(l=>`<div class="${l.best?'ok':'no'}">${l.best?'✓':'✗'} ${l.line}${l.better?`（揀 ${l.better} 會更多）`:''}</div>`).join('') : '<div>未有選擇任何門</div>';
+    $('log').innerHTML = G.log.length ? G.log.slice(-40).map(l=>`<div class="${l.best?'ok':'no'}">${l.best?'✓':'✗'} ${l.line}${l.better?`（另一道門可得 ${l.better} 人）`:''}</div>`).join('') : '<div>未有選擇任何門</div>';
     $('endMenu').style.display='flex';
   }, win?650:600);
 }

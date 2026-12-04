@@ -16,23 +16,26 @@ function label(op){return symbols[op[0]]+op[1]}
 function randInt(r,a,b){return a+Math.floor(r()*(b-a+1))}
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){let j=randInt(r,0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
 function seedRand(x){return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
-// 六回合一組，各路兩次最多，其中三回合保證最大門數是誘餌。
+// 六回合一組，各路兩次最多。交替練習數字陷阱和相近結果的比較。
 function makeDeck(r){
   const cards=[];
-  for(let w=0;w<3;w++){cards.push({w,trap:true,bait:w!==2},{w,trap:false,bait:false})}
+  for(let w=0;w<3;w++){cards.push({w,trap:true,bait:w!==2},{w,trap:false,bait:false,close:true})}
   return shuffle(cards,r)
 }
 function generateQuestion(s,card,previous,r=Math.random){
   const coin=()=>r()<.5, side=()=>s.level===1?(coin()?'+':'-'):['+','-','*'][randInt(r,0,2)];
   function op(k,n){return [k,randInt(r,k==='*'?2:1,k==='*'?s.factor:k==='-'?Math.min(n,s.range):s.range)]}
   for(let attempt=0;;attempt++){
-    const n=randInt(r,...RULES.numbers), a=op(side(),n), b=op(s.level===2?'*':coin()?'+':'-',n);
-    
-    if(calc(n,b)===0)continue;
-    const c=op(b[0]==='+'?'-':b[0]==='-'?'+':coin()?'+':'-',calc(n,b)), d=op(side(),n);
-    let ops=[[a],[b,c],[d]],initial=n;
-    // 保底題型同樣經過下列完整驗證，避免罕見抽樣組合拖慢回合切換。
-    if(attempt>=2400){
+    let initial, ops;
+    // 先隨機抽題。抽樣達上限時，使用同樣符合當前設定的保底算式。
+    if(attempt<2400){
+      initial=randInt(r,...RULES.numbers);
+      const left=op(side(),initial), first=op(s.level===2?'*':coin()?'+':'-',initial);
+      const middle=calc(initial,first);
+      if(middle===0)continue;
+      const second=op(first[0]==='+'?'-':first[0]==='-'?'+':coin()?'+':'-',middle);
+      ops=[[left],[first,second],[op(side(),initial)]];
+    }else{
       initial=7+(attempt%2);
       const templates=s.level===1?[
         [[['+',4]],[['+',1],['-',3]],[['-',7]]],
@@ -42,18 +45,21 @@ function generateQuestion(s,card,previous,r=Math.random){
         [[['+',6]],[['*',2],['-',5]],[['-',7]]],
         [[['+',1]],[['*',2],['+',1]],[['-',7]]],
         [[['+',1]],[['*',2],['-',9]],[['+',7]]]
-      ];ops=templates[card.w]
+      ];
+      ops=templates[card.w];
     }
     const values=ops.map(path=>path.reduce(calc,initial));
     if(Math.max(...values)>RULES.limit||Math.min(...values)<0)continue;
     const w=card.w;
-    if(values.some((v,i)=>i!==w&&values[w]-v<2))continue;
+    const secondBest=Math.max(...values.filter((_,i)=>i!==w));
+    const gap=values[w]-secondBest;
+    if(gap<2 || (card.close && attempt<2400 && gap>5))continue;
     const digits=ops.map(path=>Math.max(...path.map(op=>op[1]))),big=Math.max(...digits),where=digits.indexOf(big);
     const trap=digits.filter(v=>v===big).length===1 && where!==w;
     if(card.trap&&(!trap||(card.bait&&where!==2)))continue;
     const expr=ops.map((path,i)=>initial+path.map(label).join('')+'＝'+values[i]),key=expr.join('|');
     if(previous===key)continue;
-    return {n:initial,ops,values,w,trap,key,expr,shots:[0,0,0],first:[false,false,false]}
+    return {n:initial,ops,values,w,trap,key,expr,gap,shots:[0,0,0],first:[false,false,false]}
   }
 }
 // 各路徑以畫面上的位置表示，座標沿弧長取樣。迷宮兩端留有通道。
@@ -164,10 +170,10 @@ h1{display:flex;flex-wrap:wrap;gap:.17em;align-items:center;font-size:clamp(29px
 @media(max-width:1280px) and (max-aspect-ratio:1/1){.hubTopbar{margin-bottom:6px}}
 </style></head><body><main id="app" data-mode="setup">
 <div id="view" aria-label="三維雪地城堡戰場"></div>
-<div id="hero"><div class="brand" id="brand"><span class="crest" aria-hidden="true"><b>❄</b></span><h1>數學神炮<em>雪地三路</em></h1></div><div class="heroFoot">看清每炮人數，把大炮移到士兵最多的那條路！</div></div>
+<div id="hero"><div class="brand" id="brand"><span class="crest" aria-hidden="true"><b>❄</b></span><h1>數學神炮<em>雪地三路</em></h1></div><div class="heroFoot">由每炮人數開始算。中路按經過兩道門的次序計算。</div></div>
 <section id="setup" class="panel"><div class="setupInner"><div class="hubTopbar"><a class="hubBackBtn" href="../">← 返回遊戲大廳</a><span class="slotBadge">遊戲 04 · 3D 雪地三路</span></div><header class="panelHead"><i class="sliders" aria-hidden="true"></i><h2>老師設定</h2></header><div class="controls">
 <label class="field levelField"><span>關卡</span><select id="level"><option value="1">第一關：加減混合</option><option value="2">第二關：加減乘混合</option></select></label>
-<label class="field"><span>門上數字範圍</span><select id="range"><option value="10">10 以內</option><option value="20">20 以內</option><option value="50">50 以內</option></select></label>
+<label class="field"><span>加減數範圍</span><select id="range"><option value="10">10 以內</option><option value="20">20 以內</option><option value="50">50 以內</option></select></label>
 <label class="field" id="factorField" hidden><span>乘數範圍</span><select id="factor"><option value="5">2 至 5</option><option value="9">2 至 9</option></select></label>
 <label class="field"><span>速度</span><select id="speed"><option value="0">慢</option><option value="1">中</option><option value="2">快</option></select></label>
 <label class="field"><span>紅軍人數</span><select id="size"><option value="0">少</option><option value="1">中</option><option value="2">多</option></select></label>
@@ -1385,7 +1391,7 @@ function finish(){
  let choice=top.length?top.map(l=>ROUTES[l]).join('、')+(top.length>1?'（並列）':''):'未發射';
  row.className='record';strong.textContent='第 '+(i+1)+' 回合　每炮 '+q.n+' 人';row.append(strong);
  q.expr.forEach((s,l)=>{let span=document.createElement('span');span.textContent=ROUTES[l]+' '+s;row.append(span)});
- detail.textContent='最佳：'+ROUTES[q.w]+'　發射最多：'+choice+'　'+(top.length===1&&top[0]===q.w?'✓':'✗');row.append(detail);$('history').append(row)});
+ detail.textContent='最佳：'+ROUTES[q.w]+'（比第二多 '+q.gap+' 人）　發射最多：'+choice+'　'+(top.length===1&&top[0]===q.w?'✓':'✗');row.append(detail);$('history').append(row)});
  showMode('result');$('results').scrollTop=0
 }
 function normalizedX(e){return Math.max(.055,Math.min(.945,(e.clientX-viewport.getBoundingClientRect().left-margin)/BW))}

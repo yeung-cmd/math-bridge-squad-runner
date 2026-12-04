@@ -53,7 +53,7 @@ export const QUESTION_MODES: Record<QuestionModeId, QuestionModeConfig> = {
     id: 'ADD_20',
     title: '20 以內加法',
     shortTitle: '20 以內加法',
-    subtitle: '和數 20 以內的基礎加法心算',
+    subtitle: '先練不進位，再練湊十和進位',
     rangeLabel: '和數 ≤ 20',
     badgeColor: '#10B981',
     initialTroops: 14,
@@ -67,7 +67,7 @@ export const QUESTION_MODES: Record<QuestionModeId, QuestionModeConfig> = {
     id: 'ADD_50',
     title: '50 以內加法',
     shortTitle: '50 以內加法',
-    subtitle: '和數 21 至 50 的雙位數加法訓練',
+    subtitle: '和數 21 至 50，練習個位進位',
     rangeLabel: '和數 ≤ 50',
     badgeColor: '#3B82F6',
     initialTroops: 16,
@@ -81,7 +81,7 @@ export const QUESTION_MODES: Record<QuestionModeId, QuestionModeConfig> = {
     id: 'ADD_100',
     title: '100 以內加法',
     shortTitle: '100 以內加法',
-    subtitle: '和數 51 至 100 的進階進位加法挑戰',
+    subtitle: '和數 51 至 100，練習兩個兩位數相加',
     rangeLabel: '和數 ≤ 100',
     badgeColor: '#F59E0B',
     initialTroops: 18,
@@ -95,8 +95,8 @@ export const QUESTION_MODES: Record<QuestionModeId, QuestionModeConfig> = {
     id: 'NUMBER_SENSE',
     title: '基礎數感訓練',
     shortTitle: '前後數與數感',
-    subtitle: '前一個數、後一個數、中間數與大小比較',
-    rangeLabel: '前後數・相鄰數',
+    subtitle: '找前一個數、後一個數和缺數，練習多 2、少 2',
+    rangeLabel: '30 以內',
     badgeColor: '#EC4899',
     initialTroops: 14,
     baseRewardTroops: 2,
@@ -109,7 +109,7 @@ export const QUESTION_MODES: Record<QuestionModeId, QuestionModeConfig> = {
     id: 'MULTIPLY_DIGITS',
     title: '乘法表挑戰（2–9）',
     shortTitle: '2–9 乘法',
-    subtitle: '熟習 2 至 9 的九因歌乘法心算',
+    subtitle: '混合練習 2 至 9 的乘法表',
     rangeLabel: '2–9 × 2–9',
     badgeColor: '#8B5CF6',
     initialTroops: 16,
@@ -121,181 +121,154 @@ export const QUESTION_MODES: Record<QuestionModeId, QuestionModeConfig> = {
   }
 };
 
-function randomInt(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+type MathQuestion = Pick<QuestionItem, 'prompt' | 'numA' | 'numB' | 'operator' | 'correctAnswer' | 'wrongAnswer'>;
+type AdditionMode = 'ADD_20' | 'ADD_50' | 'ADD_100';
+type AdditionSkill = 'no-carry' | 'make-ten' | 'carry';
+
+function shuffle<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
 }
 
-function generateSmartDistractor(correct: number, minVal: number, maxVal: number): number {
-  const candidates: number[] = [];
-  const offsets = [-1, 1, -2, 2, -10, 10, -3, 3];
-  for (const offset of offsets) {
-    const val = correct + offset;
-    if (val >= minVal && val <= maxVal && val !== correct) {
-      candidates.push(val);
+function pickDistractor(answer: number, max: number, candidates: number[]): number {
+  const useful = [...new Set(candidates)].filter(value => value >= 0 && value <= max && value !== answer);
+  return shuffle(useful)[0] ?? (answer < max ? answer + 1 : answer - 1);
+}
+
+const ADDITION_RANGES: Record<AdditionMode, [number, number]> = {
+  ADD_20: [4, 20],
+  ADD_50: [21, 50],
+  ADD_100: [51, 100]
+};
+
+function additionDeck(mode: AdditionMode, skill: AdditionSkill): MathQuestion[] {
+  const [min, max] = ADDITION_RANGES[mode];
+  const cards: MathQuestion[] = [];
+  for (let a = 1; a < max; a++) {
+    for (let b = a; a + b <= max; b++) {
+      const sum = a + b;
+      const units = a % 10 + b % 10;
+      const kind = units < 10 ? 'no-carry' : units === 10 ? 'make-ten' : 'carry';
+      if (sum < min || kind !== skill) continue;
+      if (mode === 'ADD_100' && (a < 10 || b < 10)) continue;
+      const [numA, numB] = Math.random() < .5 ? [a, b] : [b, a];
+      const distractors = units >= 10 ? [sum - 10, sum - 1, sum + 1] : [sum + 10, sum - 1, sum + 1];
+      cards.push({
+        prompt: `${numA} ＋ ${numB} ＝ ？`,
+        numA, numB, operator: '+', correctAnswer: sum,
+        wrongAnswer: pickDistractor(sum, max, distractors)
+      });
     }
   }
-  if (candidates.length === 0) {
-    return correct + 1;
+  return shuffle(cards);
+}
+
+function additionQuestions(mode: AdditionMode, count: number): MathQuestion[] {
+  const skills: AdditionSkill[] = ['no-carry', 'make-ten', 'carry'];
+  const decks = skills.map(skill => additionDeck(mode, skill));
+  const questions: MathQuestion[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const progress = i / count;
+    // 先練免進位，再湊成整十，最後練個位相加超過十。
+    const skill = progress < .30 ? 0 : progress < .55 ? 1 : 2;
+    if (!decks[skill].length) decks[skill] = additionDeck(mode, skills[skill]);
+    const deck = decks[skill];
+    const warmup = mode === 'ADD_20' && progress < .15
+      ? deck.findIndex(card => card.correctAnswer <= 10)
+      : -1;
+    questions.push(warmup >= 0 ? deck.splice(warmup, 1)[0] : deck.pop()!);
   }
-  const primary = candidates.slice(0, 4);
-  const pool = Math.random() < 0.75 && primary.length > 0 ? primary : candidates;
-  return pool[randomInt(0, pool.length - 1)];
+  return questions;
+}
+
+function numberSenseQuestions(count: number): MathQuestion[] {
+  const patterns = [
+    (n: number) => ({ prompt: `${n} 前面一個數是？`, answer: n - 1, errors: [n, n + 1] }),
+    (n: number) => ({ prompt: `${n} 後面一個數是？`, answer: n + 1, errors: [n, n - 1] }),
+    (n: number) => ({ prompt: `${n - 1}、？、${n + 1}`, answer: n, errors: [n - 1, n + 1] }),
+    (n: number) => ({ prompt: `比 ${n} 大 2 的數是？`, answer: n + 2, errors: [n + 1, n - 2] }),
+    (n: number) => ({ prompt: `比 ${n} 小 2 的數是？`, answer: n - 2, errors: [n - 1, n + 2] })
+  ];
+  const early = patterns.map(() => shuffle([3, 4, 5, 6, 7, 8, 9]));
+  const later = patterns.map(() => shuffle([10, 11, 12, 15, 18, 19, 20, 21, 25, 28]));
+  const questions: MathQuestion[] = [];
+
+  while (questions.length < count) {
+    for (const type of shuffle([0, 1, 2, 3, 4])) {
+      if (questions.length >= count) break;
+      const primary = questions.length < count / 2 ? early[type] : later[type];
+      const secondary = primary === early[type] ? later[type] : early[type];
+      const n = primary.pop() ?? secondary.pop() ?? 3 + Math.floor(Math.random() * 26);
+      const { prompt, answer, errors } = patterns[type](n);
+      questions.push({ prompt, correctAnswer: answer, wrongAnswer: pickDistractor(answer, 30, errors) });
+    }
+  }
+  return questions;
+}
+
+function multiplicationQuestions(count: number): MathQuestion[] {
+  const factors = [2, 3, 4, 5, 6, 7, 8, 9];
+  const decks = factors.map(a => shuffle(factors.filter(b => b >= a)));
+  const questions: MathQuestion[] = [];
+  while (questions.length < count) {
+    // 每輪覆蓋八個乘數，再抽取其他配對。交換因數也視為同一道題。
+    for (const i of shuffle(factors.map((_, index) => index))) {
+      if (questions.length >= count) break;
+      const a = factors[i];
+      const b = decks[i].pop();
+      if (b === undefined) continue;
+      const [numA, numB] = Math.random() < .5 ? [a, b] : [b, a];
+      const answer = a * b;
+      const adjacent = [
+        ...(a > 2 ? [(a - 1) * b] : []),
+        ...(b > 2 ? [a * (b - 1)] : []),
+        ...(a < 9 ? [(a + 1) * b] : []),
+        ...(b < 9 ? [a * (b + 1)] : [])
+      ];
+      questions.push({
+        prompt: `${numA} × ${numB} ＝ ？`,
+        numA, numB, operator: '×', correctAnswer: answer,
+        wrongAnswer: pickDistractor(answer, 81, adjacent)
+      });
+    }
+    if (decks.every(deck => deck.length === 0)) {
+      factors.forEach((a, i) => decks[i] = shuffle(factors.filter(b => b >= a)));
+    }
+  }
+  return questions;
 }
 
 export const QUESTIONS_PER_LEVEL = 20;
 
 export function generateQuestionSet(modeId: QuestionModeId, totalQuestions = QUESTIONS_PER_LEVEL): QuestionItem[] {
   const config = QUESTION_MODES[modeId];
-  const questions: QuestionItem[] = [];
-  const usedPrompts = new Set<string>();
-
-  for (let i = 1; i <= totalQuestions; i++) {
-    let prompt = '';
-    let numA: number | undefined = undefined;
-    let numB: number | undefined = undefined;
-    let operator: '+' | '×' | undefined = undefined;
-    let correctAnswer = 0;
-    let wrongAnswer = 0;
-
-    if (modeId === 'ADD_20') {
-      for (let attempt = 0; attempt < 20; attempt++) {
-        const progress = i / totalQuestions;
-        const minSum = progress <= 0.2 ? 5 : progress <= 0.45 ? 8 : progress <= 0.7 ? 11 : 14;
-        const maxSum = 20;
-        const sum = randomInt(minSum, maxSum);
-        const a = randomInt(2, sum - 2);
-        const b = sum - a;
-        const candidatePrompt = `${a} + ${b} = ?`;
-        if (!usedPrompts.has(candidatePrompt) || attempt === 19) {
-          usedPrompts.add(candidatePrompt);
-          prompt = candidatePrompt;
-          numA = a;
-          numB = b;
-          operator = '+';
-          correctAnswer = sum;
-          wrongAnswer = generateSmartDistractor(sum, 2, 20);
-          break;
-        }
-      }
-    } else if (modeId === 'ADD_50') {
-      for (let attempt = 0; attempt < 20; attempt++) {
-        const minSum = i / totalQuestions <= 0.2 ? 21 : 28;
-        const maxSum = 50;
-        const sum = randomInt(minSum, maxSum);
-        const a = randomInt(6, sum - 6);
-        const b = sum - a;
-        const candidatePrompt = `${a} + ${b} = ?`;
-        if (!usedPrompts.has(candidatePrompt) || attempt === 19) {
-          usedPrompts.add(candidatePrompt);
-          prompt = candidatePrompt;
-          numA = a;
-          numB = b;
-          operator = '+';
-          correctAnswer = sum;
-          wrongAnswer = generateSmartDistractor(sum, 15, 50);
-          break;
-        }
-      }
-    } else if (modeId === 'ADD_100') {
-      for (let attempt = 0; attempt < 20; attempt++) {
-        const minSum = i / totalQuestions <= 0.2 ? 51 : 65;
-        const maxSum = 100;
-        const sum = randomInt(minSum, maxSum);
-        const a = randomInt(14, sum - 14);
-        const b = sum - a;
-        const candidatePrompt = `${a} + ${b} = ?`;
-        if (!usedPrompts.has(candidatePrompt) || attempt === 19) {
-          usedPrompts.add(candidatePrompt);
-          prompt = candidatePrompt;
-          numA = a;
-          numB = b;
-          operator = '+';
-          correctAnswer = sum;
-          wrongAnswer = generateSmartDistractor(sum, 40, 100);
-          break;
-        }
-      }
-    } else if (modeId === 'NUMBER_SENSE') {
-      if (i === 5) {
-        prompt = '8 的前一個數是？';
-        correctAnswer = 7;
-        wrongAnswer = 8;
-        usedPrompts.add(prompt);
-      } else {
-        for (let attempt = 0; attempt < 20; attempt++) {
-          const kind = randomInt(0, 3);
-          if (kind === 0) {
-            const n = randomInt(3, 25);
-            prompt = `${n} 的前一個數是？`;
-            correctAnswer = n - 1;
-            wrongAnswer = Math.random() < 0.65 ? n : n + 1;
-          } else if (kind === 1) {
-            const n = randomInt(2, 25);
-            prompt = `${n} 的後一個數是？`;
-            correctAnswer = n + 1;
-            wrongAnswer = Math.random() < 0.65 ? n : n - 1;
-          } else if (kind === 2) {
-            const n = randomInt(4, 28);
-            prompt = `比 ${n} 大 2 的數是？`;
-            correctAnswer = n + 2;
-            wrongAnswer = n + 1;
-          } else {
-            const n = randomInt(5, 29);
-            prompt = `${n - 1} 和 ${n + 1} 中間的數是？`;
-            correctAnswer = n;
-            wrongAnswer = n + 1;
-          }
-          if (!usedPrompts.has(prompt) || attempt === 19) {
-            usedPrompts.add(prompt);
-            break;
-          }
-        }
-      }
-    } else {
-      for (let attempt = 0; attempt < 20; attempt++) {
-        const a = randomInt(2, 9);
-        const b = randomInt(2, 9);
-        const candidatePrompt = `${a} × ${b} = ?`;
-        if (!usedPrompts.has(candidatePrompt) || attempt === 19) {
-          usedPrompts.add(candidatePrompt);
-          prompt = candidatePrompt;
-          numA = a;
-          numB = b;
-          operator = '×';
-          correctAnswer = a * b;
-          wrongAnswer = generateSmartDistractor(correctAnswer, 2, 81);
-          break;
-        }
-      }
-    }
-
-    let correctLane: 'LEFT' | 'RIGHT' = Math.random() < 0.5 ? 'LEFT' : 'RIGHT';
-    if (modeId === 'NUMBER_SENSE' && i === 5 && prompt === '8 的前一個數是？') {
-      correctLane = 'RIGHT';
-    }
-
-    const leftOption = correctLane === 'LEFT' ? correctAnswer : wrongAnswer;
-    const rightOption = correctLane === 'RIGHT' ? correctAnswer : wrongAnswer;
-
-    questions.push({
-      id: i,
-      index: i,
-      prompt,
-      numA,
-      numB,
-      operator,
-      leftOption,
-      rightOption,
+  const cards = modeId === 'NUMBER_SENSE' ? numberSenseQuestions(totalQuestions)
+    : modeId === 'MULTIPLY_DIGITS' ? multiplicationQuestions(totalQuestions)
+    : additionQuestions(modeId, totalQuestions);
+  const lanes: QuestionItem['correctLane'][] = [];
+  while (lanes.length < cards.length) {
+    const pair: QuestionItem['correctLane'][] = ['LEFT', 'RIGHT'];
+    lanes.push(...shuffle(pair));
+  }
+  return cards.map((card, index) => {
+    const correctLane = lanes[index];
+    return {
+      ...card,
+      id: index + 1,
+      index: index + 1,
+      leftOption: correctLane === 'LEFT' ? card.correctAnswer : card.wrongAnswer,
+      rightOption: correctLane === 'RIGHT' ? card.correctAnswer : card.wrongAnswer,
       correctLane,
-      correctAnswer,
-      wrongAnswer,
       rewardTroops: config.baseRewardTroops,
       penaltyTroops: config.penaltyTroops
-    });
-  }
-
-  return questions;
+    };
+  });
 }
+
 
 export function getWeaponForCorrectCount(correctCount: number): WeaponInfo {
   let active = WEAPON_TIERS[0];

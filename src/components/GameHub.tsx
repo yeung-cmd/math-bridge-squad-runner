@@ -44,7 +44,7 @@ export default function GameHub() {
         <section aria-labelledby="cat-calc" className="mb-7">
           <div className="hub-cat-head">
             <h2 id="cat-calc" className="text-base sm:text-lg font-black text-sky-200">一、2D 心算求值系列</h2>
-            <span className="text-xs font-bold text-slate-300">算出準確答案 · 訓練加減數感與九因歌</span>
+            <span className="text-xs font-bold text-slate-300">練習進位加法、數感與乘法表</span>
           </div>
           <div className="grid gap-5 md:grid-cols-2">
             {/* 遊戲 01：橋樑算術衝鋒 */}
