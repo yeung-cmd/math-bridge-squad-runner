@@ -27,11 +27,11 @@ export default function GameHub() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/35 bg-cyan-400/10 px-3.5 py-1 text-xs font-black tracking-wide text-cyan-200">
               <Sparkles size={14} aria-hidden="true" />
-              互動數學遊戲大廳 · 兩大類別 · 四款主題闖關
+              互動數學遊戲大廳 · 三大類別 · 五款遊戲
             </div>
             <h1 className="mt-2.5 text-3xl sm:text-5xl font-black tracking-tight text-white">數學闖關樂園</h1>
             <p className="mt-1.5 text-sm sm:text-base text-slate-300">
-              清晰劃分「2D 心算求值」與「3D 路線比較」兩大系列，按學習目標自由揀選。
+              揀選心算求值、路線比較，或者同同學來一場數學拔河。
             </p>
           </div>
           <div className="hidden sm:flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-900/60 px-4 py-2 text-xs font-bold text-slate-300">
@@ -210,6 +210,19 @@ export default function GameHub() {
               </div>
             </a>
           </div>
+        </section>
+
+        <section aria-labelledby="cat-duel" className="mt-7">
+          <div className="hub-cat-head"><h2 id="cat-duel" className="text-lg font-black text-cyan-200">三、雙人對戰系列</h2></div>
+          <a className="game-card game-card-cannon" href="./tug-arena/">
+            <div className="game-card-banner" style={{backgroundImage:"url('./tug-arena/arena.webp')",backgroundSize:'cover',backgroundPosition:'center'}}>
+              <div className="game-banner-top"><span className="game-badge game-badge-cannon">遊戲 05 · 山巔競技場</span></div>
+            </div>
+            <div className="game-card-body"><h3 className="text-2xl font-black">數學拔河</h3>
+              <p>兩隊共用一部平板，各自選答案，一齊揭曉邊隊可以拉近繩結。</p>
+              <span className="game-card-action">進入《數學拔河》 <ArrowRight size={18} aria-hidden="true" /></span>
+            </div>
+          </a>
         </section>
 
         <section className="hub-guide mt-6" aria-label="快速揀選指南">
