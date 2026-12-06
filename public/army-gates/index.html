@@ -58,7 +58,13 @@
   #hint{font-size:clamp(13px,3.5vw,22px)}
 </style>
 <link rel="stylesheet" href="./cannon.css?v=8">
-</head>
+<style>
+#missionFlag{position:fixed;left:12px;bottom:6px;padding:5px 12px;background:#172943ed;color:#ffe6a9;border-radius:8px;z-index:5;pointer-events:none;font-weight:800}
+#missionFlag.award{animation:unfurl .7s ease-out;background:#226343}@keyframes unfurl{from{transform:scale(.82);transform-origin:left}to{transform:scale(1)}}
+#escortCard{position:fixed;z-index:7;bottom:2%;left:50%;transform:translateX(-50%);width:min(94%,520px);padding:12px;text-align:center;background:#10233cf2;color:#fff;border:2px solid #dfbf73;border-radius:16px}
+#escortCard h2,#escortCard p{margin:3px}#escortChoices{display:flex;gap:8px;justify-content:center}#escortChoices button{min-width:70px;min-height:44px;font-size:22px;border-radius:10px;color:#172943;background:#ffedbf;font-weight:bold}
+@media(prefers-reduced-motion:reduce){#missionFlag.award{animation:none}}
+</style></head>
 <body>
 <canvas id="c"></canvas>
 <div id="cannonVignette" aria-hidden="true"></div>
@@ -130,6 +136,8 @@
   </div>
 </div>
 
+<div id="missionFlag" role="status" hidden></div>
+<section id="escortCard" hidden><h2 id="escortTitle"></h2><p id="escortPrompt"></p><div id="escortChoices"></div><p id="escortNote" role="status"></p></section>
 <div class="overlay" id="storyOverlay" style="display:none">
   <div class="panel story-panel">
     <span class="story-badge">城堡攻堅任務・三道城牆</span>
@@ -139,7 +147,7 @@
       <span class="story-vs">營救</span>
       <img src="./art/princess.webp" alt="王國公主">
     </div>
-    <p class="story-text">公主被困在城堡最深處！請先打敗守在外圍的<strong>赤角巨魔</strong>，接著連破中城<strong>寒冰與聖翼雙巨人</strong>、內城<strong>熔岩／聖翼／暗夜巨王三巨頭</strong>，同一畫面長驅直入救出公主！</p>
+    <p class="story-text">公主被困在城堡最深處！請先打敗守在外圍的<strong>赤角巨魔</strong>，接著連破中城<strong>寒冰與聖翼雙巨人</strong>、內城<strong>熔岩／聖翼／暗夜巨王三巨頭</strong>，救出公主後，再循夜路護送佢返城！</p>
     <p class="story-tip">攻城秘訣：多選令軍隊最多的數學門升級武器；中城擊碎「冰凍水晶」凍住雙巨人，內城左右閃避「熔岩滾球」，再用「答題大炮」擊破暗夜巨王紫罩！</p>
     <button class="big" id="storyGoBtn">全軍出擊！</button>
     <button class="story-sub" id="storyBackBtn">返回調整設定</button>
@@ -163,7 +171,7 @@
       <span style="font-size:26px">👑</span>
       <img src="./art/princess.webp" alt="王國公主">
     </div>
-    <div id="endMedal" hidden></div>
+    <p id="missionReview"></p><div id="endMedal" hidden></div>
     <div class="stat">
       <div><b id="stMax">0</b><span>最多士兵</span></div>
       <div><b id="stAcc">0</b><span>正確選擇</span></div>
@@ -180,6 +188,7 @@
 </div>
 
 <script src="./vendor/three-r128.min.js"></script>
+<script src="./escort.js"></script>
 <script src="./art.js?v=4"></script>
 <script src="./cannon.js?v=6"></script>
 <script>
@@ -315,7 +324,15 @@ function playBlessingChime(){
 
 // ---------------- Three.js 場景與 3D 角色預建 ----------------
 const canvas = document.getElementById('c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); }
+catch {
+  const message = document.createElement('p');
+  message.setAttribute('role','alert');
+  message.textContent = '此瀏覽器未能啟動立體畫面。請重新載入，或使用支援立體圖像的瀏覽器開啟。';
+  document.getElementById('startBtn').replaceWith(message);
+  return;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 const scene = new THREE.Scene();
@@ -650,8 +667,21 @@ function updateHud(){
   updateSiegeBar();
 }
 
+const missionGoals=[3,1,1];
+function missionName(i){return ['揀啱三次數學門','擊碎冰凍水晶',cfg.quizSeconds?'答啱破盾題':'突破巨王護盾'][i]}
+function displayMission(){
+ const i=G.stageIdx, flag=document.getElementById('missionFlag'),complete=G.missions[i]>=missionGoals[i];
+ flag.textContent=(complete?'✓ 任務完成　':'⚑ ')+missionName(i)+'　'+G.missions[i]+'/'+missionGoals[i];
+ flag.classList.toggle('award',complete);
+}
+function progressMission(stage){
+ if(G.stageIdx!==stage || G.missions[stage]>=missionGoals[stage])return;
+ G.missions[stage]++;displayMission();
+}
+let escort=null;
 function startStageCombat(stageIdx){
   G.stageIdx = stageIdx;
+  displayMission();
   G.stagePhase = 'combat';
   G.phaseT = 0;
   clearStageSkills();
@@ -709,6 +739,9 @@ function startStageCombat(stageIdx){
 }
 
 function newGame(startStage = 0){
+  const missions=[0,0,0];
+  for(let i=0;G && i<startStage;i++)missions[i]=G.missions[i];
+  if(escort){escort.dispose();escort=null;}
   clearQuiz(); dragging=false;
   clearTimeout(bannerTimer);
   const bannerEl=document.getElementById('stageBanner'); if(bannerEl) bannerEl.classList.remove('show');
@@ -721,7 +754,7 @@ function newGame(startStage = 0){
   const S=SPEEDS[cfg.speed];
   const startArmy = cfg.range * 2;
   G={
-    S, stageIdx: startStage, stagePhase:'combat', phaseT:0,
+    missions, S, stageIdx: startStage, stagePhase:'combat', phaseT:0,
     advanceFromZ:0, advanceToZ:0, princessSpoke:false,
     t:0, army:startArmy, maxArmy:startArmy, sx:0, tx:0,
     level: Math.min(2, startStage), volley:0, spawn:0, log:[], good:0, total:0,
@@ -768,6 +801,7 @@ function chooseGate(side){
   floatText(line.replace(/ /g,''), Math.max(-4.2,Math.min(4.2,wx)), 4.4, GATE_Z, {size:110,h:1.5,color:'#fff',stroke:GATE_COL[s.g.label?'g':s.g.op][2],life:1.1,vy:2.2});
   burst(wx,2,GATE_Z, s.g.op==='−'?0xff8a80:0xffd23f, 22, 6);
   if (best){
+    progressMission(0);
     feedback(alternative===after ? '兩道門的兵力相同' : `✓ 可得 ${after} 人`, true);
     beep(660,0.1); setTimeout(()=>beep(880,0.12),90);
     if (G.good%5===0 && G.level<4){ G.level++; floatText('攻擊力 +20%',Math.max(-4,Math.min(4,G.sx)),3.4,L.SQUAD_Z,{size:96,h:1.4,color:'#ffd23f',stroke:'#8a3b00',life:1.6}); }
@@ -873,7 +907,7 @@ function breakProp(p){
     floatText(`轟！ 炸走 ${n} 個敵兵`,0,4,p.z,{size:96,h:1.4,color:'#ffb020',stroke:'#5a1a00',life:1.6});
     beep(90,0.35,'sawtooth',0.08);
   } else if (p.type==='crystal'){
-    G.freezeT = 4.0;
+    G.freezeT = 4.0; progressMission(1);
     document.body.classList.add('frost-active');
     playIceChime();
     burst(p.x,1.5,p.z,0x85f6ff,45,9);
@@ -992,7 +1026,13 @@ function stepRescue(dt){
     lookTmp.set(0, 2.4 * ease, -9 + (-14 - (-9)) * ease);
     camera.lookAt(lookTmp);
   }
-  if (p >= 1) endGame(true);
+  if (p >= 1){
+    G.stagePhase='escort';
+    $('missionFlag').hidden=true;$('siegeBar').style.display='none';
+    $('lvlName').textContent='護送公主返城';
+    escort=createRoyalEscort({renderer,princess:princessFig,range:cfg.range,reduced:reducedMotion.matches,
+      active:()=>running&&!paused,finish:()=>endGame(true)});
+  }
 }
 
 // ---------------- 操控 ----------------
@@ -1210,6 +1250,7 @@ function step(dt){
       if (g.shielded){
         g.shieldTime += dt;
         if (cfg.quizSeconds === 0 && (g.shieldTime >= 10 || g.shieldDmg >= 200)){
+          progressMission(2);
           g.shielded = false;
           shadowShieldGrp.visible = false;
           playShieldBreak();
@@ -1365,7 +1406,7 @@ function offerQuiz(){
       Math.abs(G.tx-G.sx)>.12 || G.t-G.lastGate<1.4 || G.enemies.length<3) return;
   if (G.magma.active){ G.magma.active = false; magmaGrp.visible = false; }
   const q=G.nextMath();
-  quiz={q,phase:'question',remaining:cfg.quizSeconds,deadline:null,age:0};
+  quiz={q,shieldQuestion:G.giants.some(g=>g.shielded),phase:'question',remaining:cfg.quizSeconds,deadline:null,age:0};
   $('quizHeading').textContent = G.giants.some(g=>g.shielded) ? '破盾答題大炮' : '答題大炮';
   $('hint').style.display='none';
   $('quizMath').textContent=q.prompt;
@@ -1393,6 +1434,7 @@ function answerQuiz(value){
   $('quizClock').textContent='';
   $('quizResult').textContent=correct?'答對了！機關炮啟動！':value===null?'時間到，看看正確答案。':'比較你的選項和正確答案。';
   if(correct){
+    if(quiz.shieldQuestion)progressMission(2);
     cannon.start(G,reducedMotion.matches);
     document.body.classList.add('cannon-firing');
     playCannonSpinUp();
@@ -1485,7 +1527,7 @@ function loop(now){
       stepRescue(dt);
     }
   }
-  render((running&&!paused)?dt:0);
+  if(escort)escort.draw(running&&!paused?dt:0);else render((running&&!paused)?dt:0);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
@@ -1500,6 +1542,7 @@ function openStory(){
 function start(stage = 0){
   try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume&&actx.resume(); }catch(e){}
   try{ localStorage.setItem('armyMathCfg3',JSON.stringify(cfg)); }catch(e){}
+  $('missionFlag').hidden=false;
   newGame(stage); running=true; paused=false;
   $('menu').style.display='none'; $('storyOverlay').style.display='none'; $('endMenu').style.display='none';
   $('pauseBtn').style.display='block';
@@ -1516,12 +1559,15 @@ function endGame(win){
     saveRescue(false, G.maxArmy);
     beep(160,0.4,'sawtooth',0.05);
   }
+  $('missionFlag').hidden=true;
+  if(escort)$('escortCard').hidden=true;
+  $('missionReview').textContent=G.missions.map((v,i)=>(v>=missionGoals[i]?'✓ ':'◇ ')+missionName(i)+' '+v+'/'+missionGoals[i]).join('　');
   reviewQuiz();
   setTimeout(()=>{
     $('siegeBar').style.display='none';
     const castEl = $('endCast'), medalEl = $('endMedal'), retryBtn = $('retryStageBtn'), againBtn = $('againBtn');
     if (win){
-      $('endTitle').textContent = '成功救出王國公主！';
+      $('endTitle').textContent = '公主平安返城！';
       castEl.hidden = false;
       medalEl.hidden = false;
       medalEl.textContent = `👑 連破三道城牆・第 ${rescueStat.rescued} 次成功營救公主！`;
@@ -1563,7 +1609,7 @@ function pauseGame(){
 $('pauseBtn').onclick=pauseGame;
 document.addEventListener('visibilitychange',()=>{if(document.hidden && cfg.quizSeconds) pauseGame();});
 $('resumeBtn').onclick=()=>{ paused=false; $('pauseMenu').style.display='none'; };
-$('quitBtn').onclick=()=>{ clearQuiz(); paused=false; running=false; $('pauseMenu').style.display='none'; $('pauseBtn').style.display='none'; $('siegeBar').style.display='none'; newGame(0); $('menu').style.display='flex'; };
+$('quitBtn').onclick=()=>{ clearQuiz(); $('missionFlag').hidden=true; paused=false; running=false; $('pauseMenu').style.display='none'; $('pauseBtn').style.display='none'; $('siegeBar').style.display='none'; newGame(0); $('menu').style.display='flex'; };
 newGame(0);
 })();
 </script>
