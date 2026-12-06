@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#12263a"><title>數學拔河｜山巔競技場</title><link rel="stylesheet" href="arena.css"></head>
+<body><main><header><a href="../">‹ 遊戲大堂</a><h1>數學拔河 <small>山巔競技場</small></h1><button id="sound" aria-pressed="false">開啟聲音</button></header>
+<section id="stage" aria-label="山巔拔河賽場"><canvas aria-hidden="true"></canvas><div id="round">雙人對戰</div><div id="meter" aria-label="拔河位置"><b>藍</b><div id="track"><i></i></div><b>橙</b></div></section>
+<section id="setup"><h2>準備上場</h2><p>兩隊各自作答，無時限。只有一隊答啱就拉近一格。先拉到三格即勝，十回合後以繩結位置定勝負。</p><div class="settings"><label>藍隊題型<select id="blueMode"></select></label><label>橙隊題型<select id="orangeMode"></select></label></div><button class="go" id="start">開始拔河</button></section>
+<section id="match" hidden><div class="panels"></div><footer><strong id="result" role="status"></strong><button id="next" class="go" hidden>下一回合 ›</button></footer></section></main><script type="module" src="game.js"></script></body></html>
