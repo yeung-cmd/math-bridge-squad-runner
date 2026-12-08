@@ -27,11 +27,11 @@ export default function GameHub() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/35 bg-cyan-400/10 px-3.5 py-1 text-xs font-black tracking-wide text-cyan-200">
               <Sparkles size={14} aria-hidden="true" />
-              互動數學遊戲大廳 · 三大類別 · 五款遊戲
+              互動數學遊戲大廳 · 四大類別 · 六款遊戲
             </div>
             <h1 className="mt-2.5 text-3xl sm:text-5xl font-black tracking-tight text-white">數學闖關樂園</h1>
             <p className="mt-1.5 text-sm sm:text-base text-slate-300">
-              揀選心算求值、路線比較，或者同同學來一場數學拔河。
+              揀選心算、路線比較、雙人拔河，或者配對立體圖形救國王。
             </p>
           </div>
           <div className="hidden sm:flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-900/60 px-4 py-2 text-xs font-bold text-slate-300">
@@ -221,6 +221,19 @@ export default function GameHub() {
             <div className="game-card-body"><h3 className="text-2xl font-black">數學拔河</h3>
               <p>兩隊共用一部平板，各自選答案，一齊揭曉邊隊可以拉近繩結。</p>
               <span className="game-card-action">進入《數學拔河》 <ArrowRight size={18} aria-hidden="true" /></span>
+            </div>
+          </a>
+        </section>
+
+        <section aria-labelledby="cat-gems" className="mt-7">
+          <div className="hub-cat-head"><h2 id="cat-gems" className="text-lg font-black text-amber-200">四、圖形與數學配對</h2></div>
+          <a className="game-card game-card-siege" href="./gem-king/">
+            <div className="game-card-banner" style={{backgroundImage:"url('./gem-king/cover.webp')",backgroundSize:'cover',backgroundPosition:'center'}}>
+              <div className="game-banner-top"><span className="game-badge game-badge-siege">遊戲 06 · 寶石配對</span></div>
+            </div>
+            <div className="game-card-body"><h3 className="text-2xl font-black">數學寶石救國王</h3>
+              <p>交換寶石，配對立體圖形、生活物件或同值算式，打通坑道排走碎石。</p>
+              <span className="game-card-action">進入《數學寶石救國王》 <ArrowRight size={18} aria-hidden="true" /></span>
             </div>
           </a>
         </section>
