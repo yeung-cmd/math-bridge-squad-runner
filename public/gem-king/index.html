@@ -2013,6 +2013,96 @@ class WebGLBatchRenderer {
   }
 }
 
+// Compatibility renderer for devices where WebGL cannot be initialized.
+class CanvasBatchRenderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.tints = new Map();
+  }
+
+  createTexture(source) {
+    return { source };
+  }
+
+  updateTexture(texture, source) {
+    texture.source = source;
+    this.tints.delete(texture);
+  }
+
+  beginFrame(width, height, dpr) {
+    const pixelWidth = Math.max(1, Math.round(width * dpr));
+    const pixelHeight = Math.max(1, Math.round(height * dpr));
+    if (this.canvas.width !== pixelWidth) this.canvas.width = pixelWidth;
+    if (this.canvas.height !== pixelHeight) this.canvas.height = pixelHeight;
+    this.ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+    this.ctx.globalAlpha = 1;
+    this.ctx.fillStyle = '#291205';
+    this.ctx.fillRect(0, 0, width, height);
+  }
+
+  setTexture(texture) {
+    this.texture = texture;
+  }
+
+  flush() {}
+
+  tintedRegion(texture, sx, sy, sw, sh, red, green, blue) {
+    let cache = this.tints.get(texture);
+    if (!cache) {
+      cache = new Map();
+      this.tints.set(texture, cache);
+    }
+    // Quantize tint multipliers to bound the number of cached pebble shades.
+    const tint = [red, green, blue].map(value => Math.round(value * 15));
+    const key = [sx, sy, sw, sh, ...tint].join(',');
+    if (!cache.has(key)) {
+      const tile = document.createElement('canvas');
+      tile.width = sw;
+      tile.height = sh;
+      const ctx = tile.getContext('2d');
+      ctx.drawImage(texture.source, sx, sy, sw, sh, 0, 0, sw, sh);
+      const pixels = ctx.getImageData(0, 0, sw, sh);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        pixels.data[i] *= tint[0] / 15;
+        pixels.data[i + 1] *= tint[1] / 15;
+        pixels.data[i + 2] *= tint[2] / 15;
+      }
+      ctx.putImageData(pixels, 0, 0);
+      if (cache.size >= 160) cache.delete(cache.keys().next().value);
+      cache.set(key, tile);
+    }
+    return cache.get(key);
+  }
+
+  drawQuad(x, y, width, height, u0, v0, u1, v1, red = 1, green = 1, blue = 1, alpha = 1) {
+    if (width <= 0 || height <= 0 || alpha <= 0) return;
+    let source = this.texture.source;
+    let sx = Math.round(u0 * source.width);
+    let sy = Math.round(v0 * source.height);
+    const sw = Math.round(u1 * source.width) - sx;
+    const sh = Math.round(v1 * source.height) - sy;
+    if (red !== 1 || green !== 1 || blue !== 1) {
+      source = this.tintedRegion(this.texture, sx, sy, sw, sh, red, green, blue);
+      sx = sy = 0;
+    }
+    this.ctx.globalAlpha = Math.min(1, alpha);
+    this.ctx.drawImage(source, sx, sy, sw, sh, x, y, width, height);
+  }
+
+  drawRotatedQuad(cx, cy, width, height, angle, ...paint) {
+    if (!angle) {
+      this.drawQuad(cx - width / 2, cy - height / 2, width, height, ...paint);
+      return;
+    }
+    this.ctx.save();
+    this.ctx.translate(cx, cy);
+    this.ctx.rotate(angle);
+    this.drawQuad(-width / 2, -height / 2, width, height, ...paint);
+    this.ctx.restore();
+  }
+}
+
 /* ============================================================================
  * 【模組六】顆粒碎石物理引擎（位置修正法 PBD + 空間格網分區 + 自動休眠）
  * ========================================================================== */
@@ -2446,7 +2536,16 @@ class PebblePhysics {
 class MathGemGame {
   constructor() {
     this.canvas = document.getElementById('gl-canvas');
-    this.renderer = new WebGLBatchRenderer(this.canvas);
+    try {
+      this.renderer = new WebGLBatchRenderer(this.canvas);
+    } catch (error) {
+      console.warn('改用相容繪圖模式', error);
+      // A canvas already bound to a WebGL context cannot switch to 2D.
+      const replacement = this.canvas.cloneNode(false);
+      this.canvas.replaceWith(replacement);
+      this.canvas = replacement;
+      this.renderer = new CanvasBatchRenderer(this.canvas);
+    }
     this.atlas = upgradeAtlas(createSpriteAtlas());
     this.atlasTex = this.renderer.createTexture(this.atlas.canvas);
 
