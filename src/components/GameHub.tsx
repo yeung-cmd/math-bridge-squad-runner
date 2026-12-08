@@ -41,7 +41,7 @@ export default function GameHub() {
         </header>
 
         <a href="./gem-king/" className="mb-6 flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-300 px-4 py-3 font-black text-slate-950 shadow-md hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 sm:px-6">
-          <span><span className="mr-2 text-sm">最新遊戲</span>數學寶石救國王</span>
+          <span><span className="mr-2 text-sm">3D 全面升級</span>數學寶石救國王 3D（四大地宮・3D 角色・乘法／求缺數／立體圖形）</span>
           <ArrowRight size={22} aria-hidden="true" />
         </a>
 
@@ -243,14 +243,26 @@ export default function GameHub() {
         </section>
 
         <section aria-labelledby="cat-gems" className="mt-7">
-          <div className="hub-cat-head"><h2 id="cat-gems" className="text-lg font-black text-amber-200">四、圖形與數學配對</h2></div>
+          <div className="hub-cat-head">
+            <h2 id="cat-gems" className="text-lg font-black text-amber-200">四、圖形與數學配對（3D 專業升級）</h2>
+            <span className="text-xs font-bold text-slate-300">Three.js 立體角色舞台 · 加減乘・求缺數・即時 3D 圖形</span>
+          </div>
           <a className="game-card game-card-siege" href="./gem-king/">
             <div className="game-card-banner" style={{backgroundImage:"url('./gem-king/cover.webp')",backgroundSize:'cover',backgroundPosition:'center'}}>
-              <div className="game-banner-top"><span className="game-badge game-badge-siege">遊戲 06 · 寶石配對</span></div>
+              <div className="game-banner-top">
+                <span className="game-badge game-badge-siege">遊戲 06 · 3D 寶石救國王</span>
+                <span className="game-scale-pill">4 大地宮章節</span>
+              </div>
             </div>
-            <div className="game-card-body"><h3 className="text-2xl font-black">數學寶石救國王</h3>
-              <p>交換寶石，配對立體圖形、生活物件或同值算式，打通坑道排走碎石。</p>
-              <span className="game-card-action">進入《數學寶石救國王》 <ArrowRight size={18} aria-hidden="true" /></span>
+            <div className="game-card-body"><h3 className="text-2xl font-black">數學寶石救國王 3D</h3>
+              <p>全 3D 國王、礦工騎士與藤蔓怪獸實時演出！配對加減乘、求缺數或旋轉 3D 立體圖形，引爆水晶炸彈並發動皇家冰封破石。</p>
+              <div className="game-tags" aria-label="涵蓋訓練項目">
+                <span className="game-tag">四大 3D 地宮章節</span>
+                <span className="game-tag">加減乘與求缺數</span>
+                <span className="game-tag">3D 旋轉立體圖形</span>
+                <span className="game-tag">水晶炸彈與皇家神技</span>
+              </div>
+              <span className="game-card-action">進入《數學寶石救國王 3D》 <ArrowRight size={18} aria-hidden="true" /></span>
             </div>
           </a>
         </section>
