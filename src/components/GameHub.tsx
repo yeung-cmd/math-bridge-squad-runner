@@ -40,6 +40,11 @@ export default function GameHub() {
           </div>
         </header>
 
+        <a href="./gem-king/" className="mb-6 flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-300 px-4 py-3 font-black text-slate-950 shadow-md hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 sm:px-6">
+          <span><span className="mr-2 text-sm">最新遊戲</span>數學寶石救國王</span>
+          <ArrowRight size={22} aria-hidden="true" />
+        </a>
+
         {/* 分類一：2D 心算求值系列 */}
         <section aria-labelledby="cat-calc" className="mb-7">
           <div className="hub-cat-head">
