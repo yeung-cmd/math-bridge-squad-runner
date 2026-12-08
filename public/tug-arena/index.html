@@ -1,6 +1,73 @@
 <!doctype html>
-<html lang="zh-HK"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#12263a"><title>數學拔河｜山巔競技場</title><link rel="stylesheet" href="arena.css"></head>
-<body><main><header><a href="../">‹ 遊戲大堂</a><h1>數學拔河 <small>山巔競技場</small></h1><button id="sound" aria-pressed="false">開啟聲音</button></header>
-<section id="stage" aria-label="山巔拔河賽場"><canvas aria-hidden="true"></canvas><div id="round">雙人對戰</div><div id="meter" aria-label="拔河位置"><b>藍</b><div id="track"><i></i></div><b>橙</b></div></section>
-<section id="setup"><h2>準備上場</h2><p>兩隊各有五秒作答，逾時當答錯。揭曉後自動進入下一回合。只有一隊答啱就拉近一格。先拉到三格即勝，十回合後以繩結位置定勝負。</p><div class="settings"><label>藍隊題型<select id="blueMode"></select></label><label>橙隊題型<select id="orangeMode"></select></label></div><button class="go" id="start">開始拔河</button></section>
-<section id="match" hidden><div class="panels"></div><footer><strong id="result" role="status"></strong><button id="replay" class="go" hidden>再玩一場</button></footer></section></main><script type="module" src="game.js"></script></body></html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#12263a">
+  <title>數學拔河｜山巔競技場</title>
+  <link rel="stylesheet" href="arena.css">
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../">‹ 遊戲大堂</a>
+      <h1>數學拔河 <small>山巔競技場</small></h1>
+      <button id="sound" type="button" aria-pressed="false">開啟聲音</button>
+    </header>
+
+    <section id="stage" aria-label="山巔拔河賽場">
+      <canvas aria-hidden="true"></canvas>
+      <div id="round">雙人對戰 · 共 20 題</div>
+      <div id="phaseBanner" class="phase-banner" hidden role="status" aria-live="assertive"></div>
+      <div id="stageVerdict" class="stage-verdict" hidden aria-live="polite"></div>
+      <div id="meter" aria-label="拔河位置">
+        <b class="meter-blue">藍隊 <span id="meterBlue">0</span></b>
+        <div id="track"><span class="center-mark" aria-hidden="true"></span><i></i></div>
+        <b class="meter-orange"><span id="meterOrange">0</span> 橙隊</b>
+      </div>
+    </section>
+
+    <section id="setup">
+      <h2>準備上場</h2>
+      <p>
+        每回合共設 <strong>20 題</strong>。第 1–10 題每題限時 <strong>5 秒</strong>；第 11–20 題進入加速階段，答題時間由 5 秒縮短至 <strong>3 秒</strong>。逾時當作答錯，只有一隊答對即可拉近繩結一格，完成全部 20 題後清晰顯示勝負對比。
+      </p>
+      <div class="rule-pills" aria-label="比賽規則重點">
+        <span class="rule-pill">📝 每回合 20 題</span>
+        <span class="rule-pill">⏱️ 第 1–10 題：5 秒</span>
+        <span class="rule-pill rule-pill-fast">⚡ 第 11–20 題：3 秒加速</span>
+        <span class="rule-pill">🏆 完場勝負對比</span>
+      </div>
+      <div class="settings">
+        <label>藍隊題型<select id="blueMode"></select></label>
+        <label>橙隊題型<select id="orangeMode"></select></label>
+      </div>
+      <button class="go" id="start" type="button">開始拔河</button>
+    </section>
+
+    <section id="match" hidden>
+      <div id="progressBar" class="progress-strip" aria-label="作答進度">
+        <span id="progressLabel">第 1 / 20 題</span>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+          <span class="progress-split" title="第 10 題後縮短為 3 秒" aria-hidden="true"></span>
+        </div>
+        <span id="speedBadge" class="speed-badge">⏱️ 5 秒限時</span>
+      </div>
+
+      <div class="panels" id="panels"></div>
+
+      <section id="summary" class="summary" hidden aria-label="勝負結算與對比"></section>
+
+      <footer id="matchFooter">
+        <strong id="result" role="status"></strong>
+        <div class="footer-actions">
+          <button id="replay" class="go" type="button" hidden>再玩一場</button>
+          <button id="backSetup" class="secondary" type="button" hidden>更改題型</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

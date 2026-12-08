@@ -218,13 +218,25 @@ export default function GameHub() {
         </section>
 
         <section aria-labelledby="cat-duel" className="mt-7">
-          <div className="hub-cat-head"><h2 id="cat-duel" className="text-lg font-black text-cyan-200">三、雙人對戰系列</h2></div>
+          <div className="hub-cat-head">
+            <h2 id="cat-duel" className="text-lg font-black text-cyan-200">三、雙人對戰系列</h2>
+            <span className="text-xs font-bold text-slate-300">20 題限時拔河 · 10 題後加速至 3 秒</span>
+          </div>
           <a className="game-card game-card-cannon" href="./tug-arena/">
             <div className="game-card-banner" style={{backgroundImage:"url('./tug-arena/arena.webp')",backgroundSize:'cover',backgroundPosition:'center'}}>
-              <div className="game-banner-top"><span className="game-badge game-badge-cannon">遊戲 05 · 山巔競技場</span></div>
+              <div className="game-banner-top">
+                <span className="game-badge game-badge-cannon">遊戲 05 · 山巔競技場</span>
+                <span className="game-scale-pill">20 題對戰</span>
+              </div>
             </div>
             <div className="game-card-body"><h3 className="text-2xl font-black">數學拔河</h3>
-              <p>兩隊共用一部平板，各自選答案，一齊揭曉邊隊可以拉近繩結。</p>
+              <p>兩隊共用一部平板同場作答 20 題：前 10 題每題 5 秒，後 10 題加速至 3 秒，完場清晰顯示勝負對比。</p>
+              <div className="game-tags" aria-label="涵蓋訓練項目">
+                <span className="game-tag">每場 20 題</span>
+                <span className="game-tag">前 10 題 5 秒</span>
+                <span className="game-tag">後 10 題 3 秒加速</span>
+                <span className="game-tag">完場勝負對比</span>
+              </div>
               <span className="game-card-action">進入《數學拔河》 <ArrowRight size={18} aria-hidden="true" /></span>
             </div>
           </a>
