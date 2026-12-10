@@ -209,4 +209,19 @@
     setMuted: setMuted,
     getSummary: getSummary
   };
+
+  if (
+    typeof navigator !== 'undefined' &&
+    'serviceWorker' in navigator &&
+    typeof location !== 'undefined' &&
+    /^https?:$/.test(location.protocol)
+  ) {
+    try {
+      var curSrc = typeof document !== 'undefined' && document.currentScript ? document.currentScript.src : '';
+      var swUrl = curSrc ? new URL('../sw.js', curSrc).href : './sw.js';
+      navigator.serviceWorker.register(swUrl).then(function (reg) {
+        if (reg && typeof reg.update === 'function') reg.update().catch(function () {});
+      }).catch(function () {});
+    } catch (e) {}
+  }
 })(typeof window !== 'undefined' ? window : globalThis);

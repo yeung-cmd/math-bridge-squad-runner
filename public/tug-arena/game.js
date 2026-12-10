@@ -1,4 +1,4 @@
-import { createArena } from './scene.js';
+import { createArena } from './scene.js?v=4';
 
 const $ = (id) => document.getElementById(id);
 const move = createArena(document.querySelector('canvas'));

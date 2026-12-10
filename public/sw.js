@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-park-static-v3';
+const CACHE_NAME = 'math-park-static-v4';
 const PRECACHE_URLS = [
   './',
   './manifest.webmanifest',
@@ -38,32 +38,42 @@ self.addEventListener('fetch', (event) => {
     req.mode === 'navigate' ||
     (req.headers.get('accept') || '').includes('text/html');
 
-  if (isNavigation) {
+  const isImmutableMediaOrVendor =
+    url.pathname.includes('/vendor/') ||
+    /\.(?:webp|png|jpg|jpeg|svg|gif|ico|woff2?)$/i.test(url.pathname);
+
+  if (isImmutableMediaOrVendor && !isNavigation) {
+    // Cache-first only for static vendor libraries and media artwork
     event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const fetched = fetch(req)
+            .then((res) => {
+              if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+              return res;
+            })
+            .catch(() => cached);
+          return cached || fetched;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./')))
+      )
     );
     return;
   }
 
+  // Network-first with offline cache fallback for HTML, JS, CSS, JSON & Webmanifest
   event.respondWith(
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.match(req).then((cached) => {
-        const fetched = fetch(req)
-          .then((res) => {
-            if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-            return res;
-          })
-          .catch(() => cached);
-        return cached || fetched;
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
       })
-    )
+      .catch(() =>
+        caches.open(CACHE_NAME).then((cache) =>
+          cache.match(req).then((hit) => hit || (isNavigation ? cache.match('./') : undefined))
+        )
+      )
   );
 });

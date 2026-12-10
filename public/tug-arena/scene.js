@@ -16,7 +16,7 @@ export function createArena(canvas) {
         art[name] = img;
         dirty = true;
       };
-      img.src = new URL(name + '.webp', import.meta.url);
+      img.src = new URL(name + '.webp', import.meta.url).href;
     }
   }
 
@@ -67,9 +67,16 @@ export function createArena(canvas) {
     if (!g) return;
     g.scale(canvas.width / w, canvas.height / h);
 
-    if (art.summit) g.drawImage(art.summit, 0, 0, w, h * 0.93);
-
     const horizon = h * 0.63;
+    if (art.summit) {
+      g.drawImage(art.summit, 0, 0, w, h * 0.93);
+    } else {
+      const sky = g.createLinearGradient(0, 0, 0, horizon);
+      sky.addColorStop(0, '#3d6a87');
+      sky.addColorStop(1, '#7fa3b8');
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, horizon);
+    }
     const floor = g.createLinearGradient(0, horizon, 0, h);
     floor.addColorStop(0, '#717778');
     floor.addColorStop(0.25, '#b3a18a');
