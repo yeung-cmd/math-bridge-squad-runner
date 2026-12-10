@@ -690,7 +690,7 @@ function showSummary(winner) {
   summary.className = `summary ${themeClass}`;
   summary.innerHTML = `
     <div class="summary-hero ${themeClass}">
-      <div class="hero-kicker">20 題 3D 泥潭拔河 · 本場獲得 ${'★'.repeat(earnedStars)}</div>
+      <div class="hero-kicker">20 題山巔拔河決戰 · 本場獲得 ${'★'.repeat(earnedStars)}</div>
       <h2>${escapeHtml(headline)}</h2>
       <p>${escapeHtml(subtitle)}</p>
     </div>

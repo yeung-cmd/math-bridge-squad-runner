@@ -391,33 +391,33 @@ export default function GameHub() {
         <div className="mt-7 grid gap-5 md:grid-cols-2">
           <section aria-labelledby="cat-duel">
             <div className="hub-cat-head">
-              <h2 id="cat-duel" className="text-base sm:text-lg font-black text-cyan-200">三、3D 拔河競技場</h2>
+              <h2 id="cat-duel" className="text-base sm:text-lg font-black text-cyan-200">三、山巔拔河競技場</h2>
               <span className="text-xs font-bold text-slate-300">10 題後秒變 3 秒神速拉鋸</span>
             </div>
             <a
               className="game-card game-card-cannon"
               href="./tug-arena/"
-              onClick={(e) => handleExternalLaunch(e, './tug-arena/', '數學拔河 3D')}
+              onClick={(e) => handleExternalLaunch(e, './tug-arena/', '數學拔河')}
             >
               <div
                 className="game-card-banner"
                 style={{ backgroundImage: "url('./tug-arena/arena.webp')", backgroundSize: 'cover', backgroundPosition: 'center' }}
               >
                 <div className="game-banner-top">
-                  <span className="game-badge game-badge-cannon">05 · 3D 山巔泥潭拔河</span>
+                  <span className="game-badge game-badge-cannon">05 · 山巔拔河競技</span>
                   <span className="card-star-pill">{gameStarsText('tug')}</span>
                 </div>
               </div>
               <div className="game-card-body">
                 <div>
                   <p className="game-subtitle text-cyan-300">單人打機械隊 ＆ 雙人激戰 · 爆氣大力拉</p>
-                  <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學拔河 3D</h3>
+                  <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學拔河</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  真 3D 泥潭拔河對決！可單挑鐵皮／渦輪／霸王機械隊或雙人同機激鬥，連對 3 題爆氣猛拉、尾段黃金 ×2 大逆轉！
+                  精緻山巔競技場拔河對決！可單挑鐵皮／渦輪／霸王機械隊或雙人同機激鬥，連對 3 題爆氣猛拉、尾段黃金 ×2 大逆轉！
                 </p>
                 <div className="game-tags" aria-label="玩法亮點">
-                  <span className="game-tag">3D 泥潭拔河</span>
+                  <span className="game-tag">山巔拔河激戰</span>
                   <span className="game-tag">單人打機械隊</span>
                   <span className="game-tag">3 連對爆氣拉</span>
                   <span className="game-tag">黃金雙倍逆轉</span>

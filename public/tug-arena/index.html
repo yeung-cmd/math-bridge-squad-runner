@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#12263a">
-  <title>數學拔河 3D｜山巔泥潭競技場</title>
+  <title>數學拔河｜山巔競技場</title>
   <link rel="stylesheet" href="arena.css">
 </head>
 <body>
   <main>
     <header>
       <a href="../">‹ 遊戲大堂</a>
-      <h1>數學拔河 3D <small>山巔泥潭競技場</small></h1>
+      <h1>數學拔河 <small>山巔競技場</small></h1>
       <button id="sound" type="button" aria-pressed="false">開啟聲音</button>
     </header>
 
-    <section id="stage" aria-label="3D 山巔泥潭拔河賽場">
+    <section id="stage" aria-label="山巔拔河賽場">
       <canvas aria-hidden="true"></canvas>
-      <div id="round">3D 對決 · 共 20 題</div>
+      <div id="round">雙人對戰 · 共 20 題</div>
       <div id="phaseBanner" class="phase-banner" hidden role="status" aria-live="assertive"></div>
       <div id="stageVerdict" class="stage-verdict" hidden aria-live="polite"></div>
       <div id="meter" aria-label="拔河位置">
@@ -28,7 +28,7 @@
     </section>
 
     <section id="setup">
-      <h2>揀選對決模式，準備拉爆泥潭！</h2>
+      <h2>準備上場 · 山巔拔河對決</h2>
       <p>
         每回合共 <strong>20 題</strong>：第 1–10 題限時 <strong>5 秒</strong>，第 11–20 題極速切換至 <strong>3 秒</strong>！連續答對 3 題觸發「<strong>🔥 爆氣大力拉</strong>」，第 15、20 題更設有「<strong>🌟 黃金雙倍逆轉</strong>」！
       </p>
@@ -77,7 +77,6 @@
       </footer>
     </section>
   </main>
-  <script src="../vendor/three-r128.min.js"></script>
   <script src="../shared/park-profile.js"></script>
   <script type="module" src="game.js"></script>
 </body>

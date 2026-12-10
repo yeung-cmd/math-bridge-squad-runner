@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-park-static-v2';
+const CACHE_NAME = 'math-park-static-v3';
 const PRECACHE_URLS = [
   './',
   './manifest.webmanifest',
