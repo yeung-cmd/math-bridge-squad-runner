@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" width="800" height="320" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="cavernBg" cx="62%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#6b3410" />
+      <stop offset="48%" stop-color="#351806" />
+      <stop offset="100%" stop-color="#140802" />
+    </radialGradient>
+    <linearGradient id="beam" x1="0.5" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="gold3d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef9c3" />
+      <stop offset="45%" stop-color="#fbbf24" />
+      <stop offset="100%" stop-color="#92400e" />
+    </linearGradient>
+    <linearGradient id="robe3d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e11d48" />
+      <stop offset="100%" stop-color="#7f1d1d" />
+    </linearGradient>
+    <linearGradient id="ruby3d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fda4af" />
+      <stop offset="50%" stop-color="#e11d48" />
+      <stop offset="100%" stop-color="#881337" />
+    </linearGradient>
+    <linearGradient id="emerald3d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#a7f3d0" />
+      <stop offset="50%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#065f46" />
+    </linearGradient>
+    <linearGradient id="cyanGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e0f2fe" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="320" fill="url(#cavernBg)" />
+
+  <!-- Cavern Volumetric Light Shafts -->
+  <polygon points="370,0 500,0 620,320 270,320" fill="url(#beam)" />
+  <polygon points="560,0 670,0 780,320 490,320" fill="url(#beam)" opacity="0.6" />
+
+  <!-- Back Crystal Clusters -->
+  <g opacity="0.55">
+    <polygon points="58,280 96,170 132,280" fill="#7c3aed" stroke="#c4b5fd" stroke-width="2" />
+    <polygon points="104,280 144,205 175,280" fill="#5b21b6" stroke="#a78bfa" stroke-width="2" />
+    <polygon points="695,295 738,160 775,295" fill="#d97706" stroke="#fde68a" stroke-width="2" />
+  </g>
+
+  <!-- Stone Floor & Golden Ore -->
+  <path d="M0,255 Q200,235 420,255 T800,248 L800,320 L0,320 Z" fill="#291205" stroke="#78350f" stroke-width="3" />
+  <g fill="#f59e0b" opacity="0.7">
+    <polygon points="210,275 232,262 248,278 228,292" />
+    <polygon points="650,278 672,265 690,282 666,294" />
+  </g>
+
+  <!-- Floating 3D Bomb (Left-Center) -->
+  <g transform="translate(260, 178)">
+    <ellipse cx="0" cy="0" rx="54" ry="18" fill="none" stroke="url(#gold3d)" stroke-width="6" transform="rotate(-28)" filter="url(#glowSoft)" />
+    <ellipse cx="0" cy="0" rx="54" ry="18" fill="none" stroke="url(#gold3d)" stroke-width="6" transform="rotate(34)" />
+    <polygon points="0,-34 30,0 0,34 -30,0" fill="#1e293b" stroke="#c084fc" stroke-width="4" />
+    <polygon points="0,-24 18,0 0,24 -18,0" fill="#7c3aed" opacity="0.7" />
+    <circle cx="0" cy="0" r="9" fill="#f5d0fe" filter="url(#glowSoft)" />
+  </g>
+
+  <!-- 3D Faceted Ruby Gem -->
+  <g transform="translate(390, 224) rotate(-10)">
+    <polygon points="0,-42 38,-14 24,38 -24,38 -38,-14" fill="url(#ruby3d)" stroke="#ffe4e6" stroke-width="4" stroke-linejoin="round" />
+    <polygon points="0,-42 18,-8 0,18 -18,-8" fill="#fff1f2" opacity="0.38" />
+    <polygon points="0,18 24,38 -24,38" fill="#4c0519" opacity="0.5" />
+  </g>
+
+  <!-- 3D Faceted Emerald Gem -->
+  <g transform="translate(496, 134) rotate(12)">
+    <polygon points="0,-36 30,0 0,36 -30,0" fill="url(#emerald3d)" stroke="#d1fae5" stroke-width="4" stroke-linejoin="round" />
+    <polygon points="0,-36 14,0 0,16 -14,0" fill="#ecfdf5" opacity="0.45" />
+  </g>
+
+  <!-- 3D Royal King (Right Center Hero) -->
+  <g transform="translate(612, 168)">
+    <!-- Aura behind King -->
+    <circle cx="0" cy="-10" r="96" fill="#fbbf24" opacity="0.16" filter="url(#glowSoft)" />
+    <!-- Robe -->
+    <path d="M-52,92 Q-42,10 0,10 Q42,10 52,92 Z" fill="url(#robe3d)" stroke="#fca5a5" stroke-width="3" />
+    <!-- Ermine Collar -->
+    <ellipse cx="0" cy="14" rx="44" ry="14" fill="#fffbeb" stroke="#fde68a" stroke-width="3" />
+    <!-- Gold Chain -->
+    <circle cx="0" cy="36" r="10" fill="url(#gold3d)" stroke="#fff7d6" stroke-width="2" />
+    <!-- Head -->
+    <circle cx="0" cy="-24" r="32" fill="#fed7aa" stroke="#fdba74" stroke-width="2.5" />
+    <!-- Rosy Cheeks & Happy Eyes -->
+    <circle cx="-16" cy="-18" r="6" fill="#fb7185" opacity="0.5" />
+    <circle cx="16" cy="-18" r="6" fill="#fb7185" opacity="0.5" />
+    <circle cx="-11" cy="-28" r="4.5" fill="#1e293b" />
+    <circle cx="11" cy="-28" r="4.5" fill="#1e293b" />
+    <circle cx="-12.5" cy="-29.5" r="1.6" fill="#fff" />
+    <circle cx="9.5" cy="-29.5" r="1.6" fill="#fff" />
+    <!-- Fluffy Beard -->
+    <path d="M-30,-16 Q-26,22 0,28 Q26,22 30,-16 Q14,-4 0,-8 Q-14,-4 -30,-16 Z" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2" />
+    <!-- Crown -->
+    <path d="M-30,-48 L-34,-82 L-14,-66 L0,-92 L14,-66 L34,-82 L30,-48 Z" fill="url(#gold3d)" stroke="#fffbeb" stroke-width="3" stroke-linejoin="round" />
+    <polygon points="0,-70 7,-60 0,-50 -7,-60" fill="url(#cyanGlow)" />
+    <!-- Raised Cheering Arm & Scepter -->
+    <path d="M-42,26 Q-70,-12 -64,-42" fill="none" stroke="#e11d48" stroke-width="14" stroke-linecap="round" />
+    <circle cx="-64" cy="-46" r="9" fill="#fed7aa" />
+    <line x1="-68" y1="-44" x2="-82" y2="-92" stroke="url(#gold3d)" stroke-width="5" stroke-linecap="round" />
+    <polygon points="-84,-106 -73,-92 -84,-78 -95,-92" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5" filter="url(#glowSoft)" />
+  </g>
+
+  <!-- Sparkle Particles -->
+  <g fill="#fef08a">
+    <path d="M336 72 l4 10 10 4 -10 4 -4 10 -4-10 -10-4 10-4z" />
+    <path d="M446 60 l3 8 8 3 -8 3 -3 8 -3-8 -8-3 8-3z" fill="#7dd3fc" />
+    <circle cx="318" cy="128" r="3" />
+    <circle cx="540" cy="84" r="3.5" />
+    <circle cx="716" cy="112" r="3" />
+  </g>
+</svg>

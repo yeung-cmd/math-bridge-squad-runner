@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>數學大軍：攻城救公主</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   html,body{margin:0;height:100%;overflow:hidden;background:#13284a;font-family:'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif;touch-action:none}
@@ -132,7 +130,8 @@
         <p class="note">限時答對啟動機關炮掃射敵兵、震退巨人並擊破紫罩。</p>
       </div>
     </div>
-    <button class="big" id="startBtn">開始攻城</button>
+    <button class="big" id="startBtn">立即攻城救公主！</button>
+    <button class="story-sub" id="quickStartBtn">⚡ 跳過劇情直接開戰</button>
   </div>
 </div>
 
@@ -187,9 +186,10 @@
   </div>
 </div>
 
-<script src="./vendor/three-r128.min.js"></script>
-<script src="./escort.js"></script>
-<script src="./art.js?v=4"></script>
+<script src="../vendor/three-r128.min.js"></script>
+<script src="../shared/park-profile.js"></script>
+<script src="./escort.js?v=2"></script>
+<script src="./art.js?v=5"></script>
 <script src="./cannon.js?v=6"></script>
 <script>
 (() => {
@@ -257,14 +257,14 @@ function getNoiseBuffer(){
   return noiseBuf;
 }
 function beep(f,d=0.08,type='square',vol=0.05){
-  if(!actx) return;
+  if(!actx || window.MathParkProfile?.isMuted()) return;
   const o=actx.createOscillator(), g=actx.createGain();
   o.type=type; o.frequency.value=f; g.gain.value=vol;
   g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime+d);
   o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
 }
 function playCannonSpinUp(){
-  if(!actx) return;
+  if(!actx || window.MathParkProfile?.isMuted()) return;
   const now=actx.currentTime;
   const o=actx.createOscillator(), g=actx.createGain();
   o.type='sawtooth'; o.frequency.setValueAtTime(140,now); o.frequency.exponentialRampToValueAtTime(440,now+0.26);
@@ -272,7 +272,7 @@ function playCannonSpinUp(){
   o.connect(g); g.connect(actx.destination); o.start(now); o.stop(now+0.28);
 }
 function playGatlingBeat(){
-  if(!actx) return;
+  if(!actx || window.MathParkProfile?.isMuted()) return;
   const now=actx.currentTime;
   const o=actx.createOscillator(), g=actx.createGain();
   o.type='triangle'; o.frequency.setValueAtTime(105,now); o.frequency.exponentialRampToValueAtTime(42,now+0.055);
@@ -287,7 +287,7 @@ function playGatlingBeat(){
   }
 }
 function playCannonCooldown(){
-  if(!actx) return;
+  if(!actx || window.MathParkProfile?.isMuted()) return;
   const now=actx.currentTime;
   const o=actx.createOscillator(), g=actx.createGain();
   o.type='sine'; o.frequency.setValueAtTime(220,now); o.frequency.exponentialRampToValueAtTime(52,now+0.34);
@@ -335,6 +335,8 @@ catch {
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
 renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.04;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ec7c7);
 scene.fog = new THREE.Fog(0x9ec7c7, 62, 152);
@@ -354,8 +356,8 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
-const hemi = new THREE.HemisphereLight(0xffffff, 0x6a5a48, 0.65); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 0.58); sun.position.set(-10, 30, 15); scene.add(sun);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x6a5a48, 0.82); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 0.78); sun.position.set(-10, 30, 15); scene.add(sun);
 
 const L = { X:-6.4, C:0, RX:6.4, SIDE_W:4.4, CEN_W:6.8, EXIT:-4, SQUAD_Z:4.2 };
 const lam = c => new THREE.MeshLambertMaterial({color:c});
@@ -985,6 +987,7 @@ function beginRescue(){
   landscape.openWall(2);
   if (princessFig.group.parent) princessFig.group.parent.remove(princessFig.group);
   princessFig.group.position.set(0, 0, -33);
+  princessFig.group.rotation.y = 0;
   scene.add(princessFig.group);
 
   G.stagePhase = 'rescue';
@@ -1514,9 +1517,17 @@ function reviewQuiz(){
   }));
 }
 
-let last=performance.now();
+let last=performance.now(), fpsAcc=0, fpsFrames=0, lowFpsTime=0, dprScaled=false;
 function loop(now){
-  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  const actual=(now-last)/1000;
+  const dt=Math.min(0.05,actual); last=now;
+  fpsAcc+=actual; fpsFrames++;
+  if (fpsAcc>=0.5){
+    const curFps=fpsFrames/fpsAcc;
+    if (running && !paused && !dprScaled && curFps<45) lowFpsTime+=fpsAcc; else lowFpsTime=0;
+    if (lowFpsTime>=2 && !dprScaled){ dprScaled=true; renderer.setPixelRatio(1); resize(); }
+    fpsAcc=0; fpsFrames=0;
+  }
   if (G && running && !paused && !G.over) {
     if (G.stagePhase==='combat'){
       if(quiz?.phase!=='shot') step(dt);
@@ -1554,9 +1565,11 @@ function endGame(win){
   G.over=true; running=false; $('pauseBtn').style.display='none';
   if (win){
     saveRescue(true, G.maxArmy);
+    window.MathParkProfile?.recordResult('siege', { addStars: 3, won: true });
     burst(0,4,-16,0xffd23f,60,10);
   } else {
     saveRescue(false, G.maxArmy);
+    window.MathParkProfile?.recordResult('siege', { won: false });
     beep(160,0.4,'sawtooth',0.05);
   }
   $('missionFlag').hidden=true;
@@ -1594,6 +1607,7 @@ function endGame(win){
   }, win?650:600);
 }
 $('startBtn').onclick=openStory;
+$('quickStartBtn').onclick=()=>start(0);
 $('storyGoBtn').onclick=()=>start(0);
 $('storyBackBtn').onclick=()=>{ $('storyOverlay').style.display='none'; $('menu').style.display='flex'; };
 $('againBtn').onclick=()=>start(0);

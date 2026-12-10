@@ -173,11 +173,92 @@
 }
 .legion-advance:disabled { opacity: .52; }
 .legion-result-line {
-  min-height: 118px;
+  min-height: 82px;
   display: grid;
   place-items: center;
   text-align: center;
-  padding: 1rem;
+  padding: .75rem 1rem;
   color: #ffe1a2;
   font-weight: 800;
+}
+
+.boss-panel {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #1b1128 0%, #0d192e 100%);
+  box-shadow: 0 0 22px rgba(245, 158, 11, 0.25);
+}
+.boss-hp-bar {
+  margin: 4px 0 6px;
+  height: 9px !important;
+  accent-color: #fb7185 !important;
+}
+.boss-prompt-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.boss-prompt-row h2 {
+  margin: 2px 0;
+  font-size: clamp(1.25rem, 5vw, 1.7rem);
+  color: #fff;
+}
+.boss-timer-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+  font-size: 0.82rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.boss-cores {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 6px;
+}
+.boss-core-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 4px;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 2px solid #fbbf24;
+  background: linear-gradient(180deg, #2a3258 0%, #17203d 100%);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #0f172a, 0 0 12px rgba(251, 191, 36, 0.25);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.boss-core-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.boss-core-btn small {
+  font-size: 0.68rem;
+  color: #fde68a;
+  font-weight: 800;
+}
+.boss-core-btn strong {
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.boss-core-btn.core-hit {
+  background: linear-gradient(180deg, #16a34a 0%, #065f46 100%);
+  border-color: #86efac;
+}
+.boss-core-btn.core-miss {
+  background: linear-gradient(180deg, #be123c 0%, #7f1d1d 100%);
+  border-color: #fda4af;
+}
+.boss-banner {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde68a;
 }

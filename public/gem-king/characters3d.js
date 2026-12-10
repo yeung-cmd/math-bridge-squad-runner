@@ -554,7 +554,8 @@ export function createMinerKnight3D() {
       bodyPivot.position.y = Math.sin(time * 3.0) * 0.015;
       headPivot.rotation.x = danger > 0.4 ? -0.25 : Math.sin(time * 1.8) * 0.05;
       headPivot.rotation.y = Math.sin(time * 1.1) * 0.12;
-      matCyanGlow.emissiveIntensity = skillTimer > 0 ? 3.2 : 1.35 + Math.sin(time * 4) * 0.25;
+      matCyanGlow.emissive.setHex(cheerTimer > 0 ? 0xfacc15 : 0x06b6d4);
+      matCyanGlow.emissiveIntensity = skillTimer > 0 ? 3.2 : cheerTimer > 0 ? 2.6 : 1.35 + Math.sin(time * 4) * 0.25;
 
       if (skillTimer > 0) {
         const p = Math.sin((skillTimer / 1.15) * Math.PI);

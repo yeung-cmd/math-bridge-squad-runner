@@ -868,11 +868,20 @@ export const SoundFX = {
     this.tone(195, 0.11, 'sine', 0.08, 165, 0.08);
   },
   match(combo = 1) {
-    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
-    const base = scale[Math.min(combo - 1, scale.length - 1)];
-    this.tone(base, 0.14, 'triangle', 0.14, base * 1.03, 0);
-    this.tone(base * 1.25, 0.18, 'sine', 0.13, null, 0.07);
-    this.tone(base * 1.5, 0.22, 'sine', 0.11, null, 0.14);
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+    const base = scale[Math.min(Math.max(0, combo - 1), scale.length - 1)];
+    // 彈性低音「波！」＋逐級升 Key 清脆水晶泛音
+    this.tone(180, 0.11, 'sine', 0.16, 260, 0);
+    this.tone(base, 0.14, 'triangle', 0.14, base * 1.04, 0.01);
+    this.tone(base * 1.25, 0.18, 'sine', 0.13, null, 0.065);
+    this.tone(base * 1.5, 0.22, 'sine', 0.12, null, 0.125);
+    if (combo >= 3) {
+      this.tone(base * 2, 0.24, 'sine', 0.08, base * 2.04, 0.16);
+    }
+  },
+  wrong() {
+    this.tone(330, 0.11, 'sine', 0.12, 220, 0);
+    this.tone(240, 0.14, 'triangle', 0.10, 175, 0.09);
   },
   special() {
     this.tone(440, 0.22, 'triangle', 0.15, 1174, 0);

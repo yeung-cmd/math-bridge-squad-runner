@@ -296,6 +296,61 @@ canvas {
   color: #ffedd5;
 }
 
+.rule-pill-gold {
+  background: #422006;
+  border-color: #fde047;
+  color: #fef08a;
+}
+
+.mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mode-btn {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #486375;
+  background: #122433;
+  color: #e2e8f0;
+  font-weight: 800;
+  font-size: 14px;
+  text-align: center;
+  min-height: 46px;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+
+.mode-btn.active {
+  background: linear-gradient(135deg, #0369a1, #0ea5e9);
+  border-color: #fde047;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.45);
+}
+
+#round.golden-mode,
+.speed-badge.golden-mode {
+  background: linear-gradient(90deg, #92400e, #b45309);
+  border-color: #fde047;
+  color: #fef9c3;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+}
+
+.panel.golden-mode {
+  box-shadow: inset 0 1px #fde04788, 0 0 18px rgba(250, 204, 21, 0.35);
+  border-color: #fde047;
+}
+
+.panel.is-cpu .answers button {
+  opacity: 0.72;
+  cursor: default;
+}
+
+.dot-golden {
+  box-shadow: 0 0 0 2px #fde047;
+}
+
 .settings {
   justify-content: flex-start;
   flex-wrap: wrap;

@@ -1,4 +1,4 @@
-import { QuestionItem, QuestionModeConfig, QuestionModeId, WeaponInfo } from '../types/game';
+import { BossWeakpointQuestion, QuestionItem, QuestionModeConfig, QuestionModeId, WeaponInfo } from '../types/game';
 
 export const WEAPON_TIERS: WeaponInfo[] = [
   {
@@ -63,6 +63,20 @@ export const QUESTION_MODES: Record<QuestionModeId, QuestionModeConfig> = {
     bossName: '巨型鐵甲守衛',
     bossMaxHp: 600
   },
+  SUB_20: {
+    id: 'SUB_20',
+    title: '20 以內減法',
+    shortTitle: '20 以內減法',
+    subtitle: '不退位、退位減法及找出缺少的數',
+    rangeLabel: '被減數 ≤ 20',
+    badgeColor: '#06B6D4',
+    initialTroops: 14,
+    baseRewardTroops: 3,
+    penaltyTroops: 3,
+    timeLimitSeconds: 60,
+    bossName: '深淵寒冰巨蠍',
+    bossMaxHp: 700
+  },
   ADD_50: {
     id: 'ADD_50',
     title: '50 以內加法',
@@ -76,6 +90,20 @@ export const QUESTION_MODES: Record<QuestionModeId, QuestionModeConfig> = {
     timeLimitSeconds: 60,
     bossName: '深海重砲巨蟹',
     bossMaxHp: 850
+  },
+  MIXED_50: {
+    id: 'MIXED_50',
+    title: '50 以內加減混合',
+    shortTitle: '50 以內加減',
+    subtitle: '加法與減法交替出題，訓練靈活轉腦與進退位',
+    rangeLabel: '50 以內加減',
+    badgeColor: '#14B8A6',
+    initialTroops: 16,
+    baseRewardTroops: 4,
+    penaltyTroops: 4,
+    timeLimitSeconds: 65,
+    bossName: '雷霆暴龍機甲',
+    bossMaxHp: 950
   },
   ADD_100: {
     id: 'ADD_100',
@@ -264,12 +292,85 @@ function multiplicationQuestions(count: number): MathQuestion[] {
   return questions;
 }
 
+function subtractionDeck(maxNum: number, borrow: boolean): MathQuestion[] {
+  const cards: MathQuestion[] = [];
+  const minA = maxNum <= 20 ? 4 : 15;
+  for (let a = minA; a <= maxNum; a++) {
+    for (let b = 1; b < a; b++) {
+      const diff = a - b;
+      const isBorrow = (a % 10) < (b % 10);
+      if (isBorrow !== borrow) continue;
+      if (maxNum > 20 && diff < 3) continue;
+      const distractors = isBorrow
+        ? [diff + 10, diff - 1, diff + 1, diff + 2]
+        : [diff + 1, diff - 1, diff + 2, Math.max(0, diff - 2)];
+      cards.push({
+        prompt: `${a} − ${b} ＝ ？`,
+        numA: a,
+        numB: b,
+        operator: '-',
+        correctAnswer: diff,
+        solution: `${a} − ${b} ＝ ${diff}`,
+        wrongAnswer: pickDistractor(diff, maxNum, distractors)
+      });
+    }
+  }
+  return shuffle(cards);
+}
+
+function subtractionQuestions(maxNum: number, count: number): MathQuestion[] {
+  let noBorrow = subtractionDeck(maxNum, false);
+  let withBorrow = subtractionDeck(maxNum, true);
+  const questions: MathQuestion[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const progress = i / count;
+    const useBorrow = progress >= 0.35;
+    if (useBorrow && !withBorrow.length) withBorrow = subtractionDeck(maxNum, true);
+    if (!useBorrow && !noBorrow.length) noBorrow = subtractionDeck(maxNum, false);
+    const card = (useBorrow ? withBorrow.pop() : noBorrow.pop()) ?? subtractionDeck(maxNum, false)[0];
+
+    if (i >= 4 && i % 4 === 0 && card.numA && card.numB) {
+      const a = card.numA;
+      const b = card.numB;
+      const diff = a - b;
+      questions.push({
+        ...card,
+        prompt: `${a} − □ ＝ ${diff}`,
+        correctAnswer: b,
+        wrongAnswer: pickDistractor(b, maxNum, [b - 1, b + 1, b + 2, diff]),
+        solution: `${a} − ${diff} ＝ ${b}`
+      });
+    } else {
+      questions.push(card);
+    }
+  }
+  return questions;
+}
+
+function mixedQuestions(maxNum: number, count: number): MathQuestion[] {
+  const addCount = Math.ceil(count / 2);
+  const subCount = Math.floor(count / 2);
+  const adds = additionQuestions('ADD_50', addCount);
+  const subs = subtractionQuestions(maxNum, subCount);
+  const mixed: MathQuestion[] = [];
+  for (let i = 0; i < count; i++) {
+    const item = i % 2 === 0 ? adds.shift() : subs.shift();
+    if (item) mixed.push(item);
+    else if (adds.length) mixed.push(adds.shift()!);
+    else if (subs.length) mixed.push(subs.shift()!);
+  }
+  return mixed;
+}
+
 export const QUESTIONS_PER_LEVEL = 20;
 
 export function generateQuestionSet(modeId: QuestionModeId, totalQuestions = QUESTIONS_PER_LEVEL): QuestionItem[] {
   const config = QUESTION_MODES[modeId];
   const cards = modeId === 'NUMBER_SENSE' ? numberSenseQuestions(totalQuestions)
     : modeId === 'MULTIPLY_DIGITS' ? multiplicationQuestions(totalQuestions)
+    : modeId === 'SUB_20' ? subtractionQuestions(20, totalQuestions)
+    : modeId === 'MIXED_50' ? mixedQuestions(50, totalQuestions)
     : additionQuestions(modeId, totalQuestions);
   return cards.map((card, index) => {
     const correctLane = Math.random() < .5 ? 'LEFT' : 'RIGHT';
@@ -282,6 +383,36 @@ export function generateQuestionSet(modeId: QuestionModeId, totalQuestions = QUE
       correctLane,
       rewardTroops: config.baseRewardTroops,
       penaltyTroops: config.penaltyTroops
+    };
+  });
+}
+
+export function generateBossWeakpointQuestions(modeId: QuestionModeId, count = 3): BossWeakpointQuestion[] {
+  const set = generateQuestionSet(modeId, Math.max(count, 6)).slice(0, count);
+  const maxBound = modeId === 'ADD_100' ? 100 : modeId === 'MULTIPLY_DIGITS' ? 81 : modeId === 'ADD_50' || modeId === 'MIXED_50' ? 50 : 30;
+  return set.map((q, idx) => {
+    const opts = new Set<number>([q.correctAnswer]);
+    if (q.wrongAnswer !== q.correctAnswer && q.wrongAnswer >= 0) {
+      opts.add(q.wrongAnswer);
+    }
+    const offsets = shuffle([1, -1, 2, -2, 3, -3, 10, -10, 4, -4, 5]);
+    for (const off of offsets) {
+      if (opts.size >= 3) break;
+      const cand = q.correctAnswer + off;
+      if (cand >= 0 && cand <= maxBound + 10) opts.add(cand);
+    }
+    let fallback = 1;
+    while (opts.size < 3) {
+      if (!opts.has(fallback)) opts.add(fallback);
+      fallback += 1;
+    }
+    const shuffledOpts = shuffle(Array.from(opts).slice(0, 3)) as [number, number, number];
+    return {
+      id: idx + 1,
+      prompt: q.prompt,
+      options: shuffledOpts,
+      correctAnswer: q.correctAnswer,
+      solution: q.solution ?? `${q.prompt} 答案：${q.correctAnswer}`
     };
   });
 }

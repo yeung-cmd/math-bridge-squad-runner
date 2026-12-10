@@ -58,12 +58,17 @@ function createRoyalEscort({renderer,princess,range,reduced,active,finish}){
  const right=Math.random()<.5,arrow=right?'→':'←';ink.fillStyle='#fff1b5';ink.font='bold 100px sans-serif';ink.textAlign='center';ink.fillText(arrow,128,84);
  const texture=new THREE.CanvasTexture(label),signMat=new THREE.MeshBasicMaterial({map:texture});
  const face=new THREE.PlaneGeometry(2.4,.81);const marker=new THREE.Mesh(face,signMat);marker.position.copy(board.position);marker.position.z+=.12;world.add(marker);assets.add(face);
- const missing=2+Math.floor(Math.random()*5),total=Math.min(10,range),key=2+Math.floor(Math.random()*(total-3));
+ const missing=2+Math.floor(Math.random()*5);
+ const minTot=range<=10?7:Math.floor(range*0.6);
+ const total=minTot+Math.floor(Math.random()*(range-minTot+1));
+ const key=2+Math.floor(Math.random()*(total-3));
+ const keyStep=range>=50?2:1;
+ const keyChoices=key-keyStep>=1?[key-keyStep,key,key+keyStep]:[key,key+keyStep,key+keyStep*2];
  boards.slice(-missing).forEach(p=>p.visible=false);
  const steps=[
   {title:'月下路牌',prompt:'路牌 '+arrow+' 指向邊一邊？',choices:['左邊','右邊'],answer:right?'右邊':'左邊',hint:'跟住箭嘴尖端嘅方向。'},
-  {title:'修復木橋',prompt:'木橋要 10 塊板，已有 '+(10-missing)+' 塊，欠幾多塊？',answer:missing,hint:'由已有嘅板數，數到 10。'},
-  {title:'升起城閘',prompt:'填上密碼　'+(total-key)+' ＋ □ ＝ '+total,answer:key,hint:'由右邊嘅總數減去已知數。'}
+  {title:'修復木橋',prompt:'木橋要 10 塊板，已有 '+(10-missing)+' 塊，欠幾多塊？',choices:[missing-1,missing,missing+1],answer:missing,hint:'由已有嘅板數，數到 10。'},
+  {title:'升起城閘',prompt:'填上密碼　'+(total-key)+' ＋ □ ＝ '+total,choices:keyChoices,answer:key,hint:'由右邊嘅總數減去已知數。'}
  ];
  const el=id=>document.getElementById(id),card=el('escortCard'),choices=el('escortChoices');
  let stage=0,travel=0,elapsed=0,z=5,x=0,finished=false;
@@ -98,12 +103,16 @@ function createRoyalEscort({renderer,princess,range,reduced,active,finish}){
    if(stage===2){grate.position.y=ease*6;celebration.visible=!reduced;for(let i=0;i<90;i++){const p=(ease*1.7+i%3*.32)%1;positions[i*3]=(i%3-1)*4+Math.cos(i*2.4)*p*3;positions[i*3+1]=8+Math.sin(i*2.4)*p*3-p*p;positions[i*3+2]=-32+Math.sin(i)*p}sparks.attributes.position.needsUpdate=true;lamps.forEach(l=>l.intensity=1+ease*2)}
    if(travel===1){stage++;travel=0;if(stage===3){finished=true;finish()}else present()}
   }
-  princess.group.position.set(x,0,z);princess.pose(camera,elapsed*7,reduced||!travel?0:.85);
+  princess.group.position.set(x,0,z);
+  const targetYaw=travel&&!finished?Math.PI:0.28;
+  princess.group.rotation.y+=(targetYaw-princess.group.rotation.y)*Math.min(1,dt*8);
+  princess.pose(camera,elapsed*7,reduced||!travel?0:.85);
   const aspect=renderer.domElement.clientWidth/Math.max(1,renderer.domElement.clientHeight);
   if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix()}
   camera.position.set(4.6,6.6,z+(aspect<1?16:12));camera.lookAt(0,2,z-4);
   renderer.render(world,camera);
  },dispose(){
+  princess.group.rotation.y=0;
   world.remove(princess.group);card.hidden=true;choices.replaceChildren();
   assets.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());sparks.dispose();gold.dispose();starlight.dispose();signMat.dispose();texture.dispose();
  }};

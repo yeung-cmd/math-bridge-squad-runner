@@ -46,8 +46,8 @@
       </div>
 
       <p class="subtitle">
-        計出寶石算式或配對立體圖形，消除三粒開通 3D 隧道排走碎石！<br>
-        四連出火箭、L／T 連出水晶炸彈、五連出彩虹棱鏡，儲滿能量發動「皇家冰封破石」！
+        連消三粒寶石開通 3D 隧道排走碎石！<br>
+        四連出火箭、L／T 連爆水晶炸彈、五連彩虹棱鏡，儲滿即轟「皇家冰封破石」！
       </p>
 
       <div class="setting-group">
@@ -72,50 +72,54 @@
         </div>
       </div>
 
-      <div class="setting-group">
-        <span class="setting-label">數字範圍</span>
-        <div class="seg-row" data-setting="range">
-          <button type="button" class="seg-btn" data-val="range20">20 以內</button>
-          <button type="button" class="seg-btn" data-val="range100">整十數</button>
-          <button type="button" class="seg-btn" data-val="range1000">整百數</button>
-          <button type="button" class="seg-btn" data-val="range10000">整千數</button>
-        </div>
-      </div>
+      <button id="btn-start" type="button" class="primary-btn">立即出發救國王！</button>
 
-      <div class="setting-group">
-        <span class="setting-label">提示模式</span>
-        <div class="seg-row" data-setting="hintMode">
-          <button type="button" class="seg-btn" data-val="true">開</button>
-          <button type="button" class="seg-btn" data-val="false">關</button>
+      <details class="more-settings">
+        <summary>⚙️ 更多挑戰設定（數字範圍／速度／音效）</summary>
+        <div class="setting-group">
+          <span class="setting-label">數字範圍</span>
+          <div class="seg-row" data-setting="range">
+            <button type="button" class="seg-btn" data-val="range20">20 以內</button>
+            <button type="button" class="seg-btn" data-val="range100">整十數</button>
+            <button type="button" class="seg-btn" data-val="range1000">整百數</button>
+            <button type="button" class="seg-btn" data-val="range10000">整千數</button>
+          </div>
         </div>
-      </div>
 
-      <div class="setting-group">
-        <span class="setting-label">碎石速度</span>
-        <div class="seg-row" data-setting="speed">
-          <button type="button" class="seg-btn" data-val="slow">慢</button>
-          <button type="button" class="seg-btn" data-val="medium">中</button>
-          <button type="button" class="seg-btn" data-val="fast">快</button>
+        <div class="setting-group">
+          <span class="setting-label">提示模式</span>
+          <div class="seg-row" data-setting="hintMode">
+            <button type="button" class="seg-btn" data-val="true">開</button>
+            <button type="button" class="seg-btn" data-val="false">關</button>
+          </div>
         </div>
-      </div>
 
-      <div class="setting-group">
-        <span class="setting-label">趣味機關</span>
-        <div class="seg-row" data-setting="funBoosters">
-          <button type="button" class="seg-btn" data-val="true">開</button>
-          <button type="button" class="seg-btn" data-val="false">關</button>
+        <div class="setting-group">
+          <span class="setting-label">碎石速度</span>
+          <div class="seg-row" data-setting="speed">
+            <button type="button" class="seg-btn" data-val="slow">慢</button>
+            <button type="button" class="seg-btn" data-val="medium">中</button>
+            <button type="button" class="seg-btn" data-val="fast">快</button>
+          </div>
         </div>
-      </div>
 
-      <div class="setting-group">
-        <span class="setting-label">音效</span>
-        <div class="seg-row" data-setting="sound">
-          <button type="button" class="seg-btn" data-val="true">開</button>
-          <button type="button" class="seg-btn" data-val="false">關</button>
+        <div class="setting-group">
+          <span class="setting-label">趣味機關</span>
+          <div class="seg-row" data-setting="funBoosters">
+            <button type="button" class="seg-btn" data-val="true">開</button>
+            <button type="button" class="seg-btn" data-val="false">關</button>
+          </div>
         </div>
-      </div>
 
-      <button id="btn-start" type="button" class="primary-btn">開始 3D 救援</button>
+        <div class="setting-group">
+          <span class="setting-label">音效</span>
+          <div class="seg-row" data-setting="sound">
+            <button type="button" class="seg-btn" data-val="true">開</button>
+            <button type="button" class="seg-btn" data-val="false">關</button>
+          </div>
+        </div>
+      </details>
+
       <a class="hub-return" href="../">返回遊戲大堂</a>
     </div>
   </div>
@@ -165,7 +169,8 @@
 </div>
 
 <div id="loading" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe9a8;font:900 22px var(--font-main);z-index:99;background:#1a0b04">正在載入 3D 舞台……</div>
-<script src="../army-gates/vendor/three-r128.min.js"></script>
+<script src="../shared/park-profile.js"></script>
+<script src="../vendor/three-r128.min.js"></script>
 <script type="module" src="./art-data.js"></script>
 <script type="module" src="./game.js"></script>
 </body>

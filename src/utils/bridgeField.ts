@@ -15,7 +15,15 @@ const guards = load(guardsUrl);
 const guardians = load(guardiansUrl);
 export const prepareBridge = () => Promise.all([fortress, guards, guardians].map(image => image.decode()));
 
-const bossColumn: Record<QuestionModeId, number> = { ADD_20: 0, ADD_50: 1, ADD_100: 2, NUMBER_SENSE: 3, MULTIPLY_DIGITS: 4 };
+const bossColumn: Record<QuestionModeId, number> = {
+  ADD_20: 0,
+  SUB_20: 1,
+  ADD_50: 1,
+  MIXED_50: 2,
+  ADD_100: 2,
+  NUMBER_SENSE: 3,
+  MULTIPLY_DIGITS: 4
+};
 const tau = 2 * Math.PI;
 const ground = (z: number) => 72 + z * (195 + 138 * z);
 const side = (x: number, z: number) => 200 + x * (.12 + z * .88);

@@ -208,3 +208,47 @@
 .rescue-shield::-webkit-progress-bar { background: #344267; }
 .rescue-shield::-webkit-progress-value { background: #76f3d7; transition: width .15s; }
 .rescue-shield::-moz-progress-bar { background: #76f3d7; }
+
+.rescue-ult-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  min-height: 45px;
+  border-radius: 13px;
+  border: 2px solid #475569;
+  background: #1e293b;
+  color: #94a3b8;
+  font-size: 0.88rem !important;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.rescue-ult-btn.ready {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
+  animation: ultPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes ultPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.04); }
+}
+.rescue-ult-banner {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0ea5e9, #10b981);
+  border: 2px solid #fef08a;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 900;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}

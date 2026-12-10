@@ -1,0 +1,19 @@
+{
+  "name": "數學闖關樂園",
+  "short_name": "數學樂園",
+  "description": "六款互動 3D 心算、路線比較、拔河對戰與立體圖形配對遊戲",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1324",
+  "theme_color": "#0b1324",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

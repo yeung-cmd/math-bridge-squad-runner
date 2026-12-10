@@ -1125,7 +1125,7 @@ export class GemKingScene3D {
         const zLift = isDragged ? 0.52 : isSelected ? 0.34 : 0.08;
 
         slot.grp.position.set(coreToWorldX(pos.x), coreToWorldY(pos.y), zLift);
-        slot.grp.scale.setScalar(cellScale * pos.scale);
+        slot.grp.scale.set(cellScale * pos.scaleX, cellScale * pos.scaleY, cellScale * pos.scale);
         slot.grp.rotation.y = flipAngle;
 
         const sp = game.specialGrid[r][c];

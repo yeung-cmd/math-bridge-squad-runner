@@ -21,7 +21,8 @@ import {
   QUESTIONS_PER_LEVEL
 } from './utils/questionGenerator';
 import { soundFX } from './utils/sound';
-import { prepareBridge } from './utils/bridgeField';
+import { loadThree } from './utils/loadThree';
+import { isParkMuted, recordParkResult, setParkMuted } from './utils/parkProfile';
 import { addReinforcements, createDefense, launchVolley } from './utils/rescueDefense';
 import './components/legion.css';
 import { BridgeScene } from './components/BridgeScene';
@@ -40,7 +41,9 @@ const STORAGE_KEY = 'math_bridge_squad_progress_v1';
 
 const DEFAULT_PROGRESS: ProgressMap = {
   ADD_20: { highScore: 0, bestTroops: 0, stars: 0, gamesPlayed: 0 },
+  SUB_20: { highScore: 0, bestTroops: 0, stars: 0, gamesPlayed: 0 },
   ADD_50: { highScore: 0, bestTroops: 0, stars: 0, gamesPlayed: 0 },
+  MIXED_50: { highScore: 0, bestTroops: 0, stars: 0, gamesPlayed: 0 },
   ADD_100: { highScore: 0, bestTroops: 0, stars: 0, gamesPlayed: 0 },
   NUMBER_SENSE: { highScore: 0, bestTroops: 0, stars: 0, gamesPlayed: 0 },
   MULTIPLY_DIGITS: { highScore: 0, bestTroops: 0, stars: 0, gamesPlayed: 0 }
@@ -52,7 +55,7 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
   const [selectedMode, setSelectedMode] = useState<QuestionModeId>('ADD_20');
   const [gameState, setGameState] = useState<GameState>('PLAYING');
   const [isPaused, setIsPaused] = useState<boolean>(false);
-  const [muted, setMuted] = useState<boolean>(false);
+  const [muted, setMuted] = useState<boolean>(() => isParkMuted());
   const [autoAdvanceOnSelect, setAutoAdvanceOnSelect] = useState<boolean>(false);
 
   // Per-question running & choosing duration (configurable: 5s, 8s, 10s, 15s)
@@ -72,6 +75,8 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
 
   const [defense, setDefense] = useState(() => createDefense());
   const [bossHp, setBossHp] = useState(600);
+  const [bossHitSignal, setBossHitSignal] = useState<{ seq: number; isCrit: boolean } | null>(null);
+  const [streak, setStreak] = useState(0);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(false);
 
@@ -145,7 +150,7 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
   const startNewGame = useCallback(async (modeId: QuestionModeId) => {
     setLoading(true);
     setLoadError(false);
-    try { await prepareBridge(); }
+    try { await loadThree(); }
     catch { setLoadError(true); setLoading(false); return; }
     setLoading(false);
     if (impactTimeoutRef.current) {
@@ -160,9 +165,11 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
     setTroops(cfg.initialTroops);
     setScore(0);
     setCorrectCount(0);
+    setStreak(0);
     setSelectedLane(null);
     setDefense(createDefense(questionDuration));
     setBossHp(cfg.bossMaxHp);
+    setBossHitSignal(null);
     gateProgress.set(0);
     setQuestionSecondsLeft(questionDuration);
     setIsAdvancing(false);
@@ -176,8 +183,9 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
     setIsPaused(false);
     setScreen('GAME');
     setCountdown(3);
+    soundFX.setMuted(muted);
     soundFX.startBackgroundMusic();
-  }, [gateProgress, questionDuration]);
+  }, [gateProgress, muted, questionDuration]);
 
   useEffect(() => {
     soundFX.pauseBackgroundMusic(screen !== 'GAME' || isPaused || gameState === 'SUMMARY');
@@ -220,29 +228,40 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
       const nextWeapon = getWeaponForCorrectCount(nextCorrectCount);
       const gainedTroops = currentQuestion.rewardTroops;
       const gainedScore = Math.round(85 * nextWeapon.multiplier);
+      const nextStreak = streak + 1;
 
       setTroops((t) => t + gainedTroops);
       setScore((s) => s + gainedScore);
       setCorrectCount(nextCorrectCount);
+      setStreak(nextStreak);
 
       if (nextWeapon.tier > prevWeapon.tier) {
         soundFX.playWeaponUpgrade();
         setFloatingFeedback({
           text: `+${gainedTroops} 士兵`,
-          subtext: `武器升級：${nextWeapon.name}！`,
+          subtext: `武器爆升：${nextWeapon.name}！`,
+          isPositive: true
+        });
+      } else if (nextStreak === 3 || nextStreak === 5 || nextStreak >= 8) {
+        soundFX.playCorrectGate(nextStreak);
+        soundFX.playComboFever();
+        setFloatingFeedback({
+          text: `🔥 ${nextStreak} 連擊！+${gainedTroops} 士兵`,
+          subtext: `+${gainedScore} 分`,
           isPositive: true
         });
       } else {
-        soundFX.playCorrectGate();
+        soundFX.playCorrectGate(nextStreak);
         setFloatingFeedback({
           text: `+${gainedTroops} 士兵`,
-          subtext: `+${gainedScore} 分`,
+          subtext: nextStreak >= 2 ? `🔥 ${nextStreak} 連擊 · +${gainedScore} 分` : `+${gainedScore} 分`,
           isPositive: true
         });
       }
     } else {
       addReinforcements(defense);
-      soundFX.playWrongGate();
+      soundFX.playOops();
+      setStreak(0);
       const lostTroops = currentQuestion.penaltyTroops;
       setTroops((t) => Math.max(1, t - lostTroops));
       setCorrectCount((c) => Math.max(0, c - 1));
@@ -268,7 +287,7 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
       }
     ]);
 
-  }, [selectedLane, currentQuestion, correctCount, defense, troops, isAdvancing]);
+  }, [selectedLane, currentQuestion, correctCount, streak, defense, troops, isAdvancing]);
 
   // Feedback is held while paused; leaving the game cancels pending transitions.
   useEffect(() => {
@@ -366,6 +385,7 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
   const handleToggleMute = () => {
     const nextMuted = !muted;
     soundFX.setMuted(nextMuted);
+    setParkMuted(nextMuted);
     setMuted(nextMuted);
   };
 
@@ -388,9 +408,21 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
           ? 1
           : 0;
       updateModeProgress(selectedMode, finalScore, troops, earnedStars);
+      const nextModeStars = Math.max(progress[selectedMode]?.stars ?? 0, earnedStars);
+      const totalBridgeStars = (Object.keys(progress) as QuestionModeId[]).reduce(
+        (sum, id) => sum + (id === selectedMode ? nextModeStars : (progress[id]?.stars ?? 0)),
+        0
+      );
+      let curStreak = 0;
+      let bestStreak = 0;
+      for (const rec of records) {
+        curStreak = rec.isCorrect ? curStreak + 1 : 0;
+        if (curStreak > bestStreak) bestStreak = curStreak;
+      }
+      recordParkResult('bridge', { stars: totalBridgeStars, won: victory, streak: bestStreak });
       setGameState('SUMMARY');
     },
-    [score, records, updateModeProgress, selectedMode, troops, completedMissionIds]
+    [score, records, updateModeProgress, progress, selectedMode, troops, completedMissionIds]
   );
 
   const timeProgressPercent = Math.max(
@@ -435,13 +467,16 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
             <div className="legion-meta"><span>第 {currentQuestion.index}／{questions.length} 題 · {currentModeConfig.shortTitle}</span><span>{questionSecondsLeft.toFixed(1)} 秒</span></div>
             <h2 aria-live="polite">{currentQuestion.prompt}</h2>
             <progress aria-label="本題剩餘時間" max={100} value={timeProgressPercent} />
-          </section> : <BossBattleView modeConfig={currentModeConfig} troops={troops} weapon={currentWeapon}
-            hp={bossHp} armed={records.some(r => r.isCorrect)} paused={isPaused} onHp={setBossHp} onFinishBattle={handleBossBattleComplete} />}
+          </section> : <BossBattleView modeId={selectedMode} modeConfig={currentModeConfig} troops={troops} weapon={currentWeapon}
+            hp={bossHp} armed={records.some(r => r.isCorrect)} paused={isPaused} onHp={setBossHp}
+            onBossHit={(isCrit) => setBossHitSignal((prev) => ({ seq: (prev?.seq ?? 0) + 1, isCrit }))}
+            onFinishBattle={handleBossBattleComplete} />}
           <div className="legion-stage">
             <BridgeScene paused={isPaused || countdown !== null} mode={selectedMode} question={currentQuestion}
               troops={troops} selectedLane={selectedLane} gateProgress={gateProgress} isAdvancing={isAdvancing}
-              impact={!!impactResult} weapon={currentWeapon} defense={defense} boss={gameState === 'BOSS_FIGHT'}
-              bossHp={bossHp} armed={records.some(r => r.isCorrect)} onSelectLane={handleSelectLane} />
+              impactResult={impactResult} weapon={currentWeapon} defense={defense} boss={gameState === 'BOSS_FIGHT'}
+              bossHp={bossHp} bossMaxHp={currentModeConfig.bossMaxHp} bossHitSignal={bossHitSignal}
+              armed={records.some(r => r.isCorrect)} onSelectLane={handleSelectLane} />
             {floatingFeedback && <p className={'legion-feedback ' + (floatingFeedback.isPositive ? 'good' : 'review')} role="status">
               {floatingFeedback.text} · {floatingFeedback.subtext}
             </p>}

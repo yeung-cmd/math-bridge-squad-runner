@@ -1,55 +1,217 @@
-import { lazy, Suspense, useState } from 'react';
-import { ArrowRight, Castle, Compass, Flag, RadioTower, Snowflake, Sparkles } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState, type MouseEvent } from 'react';
+import {
+  ArrowRight,
+  Castle,
+  Crown,
+  Flame,
+  RadioTower,
+  Snowflake,
+  Sparkles,
+  Swords,
+  Volume2,
+  VolumeX
+} from 'lucide-react';
 import bridgeFortressUrl from '../assets/bridge-fortress.webp';
 import bridgeGuardiansUrl from '../assets/bridge-guardians.webp';
 import causewayUrl from '../assets/causeway.webp';
 import rescueCaptainUrl from '../assets/rescue-captain.webp';
+import {
+  getParkSummary,
+  setParkMuted,
+  type ParkGameId,
+  type ParkSummary
+} from '../utils/parkProfile';
+import { soundFX } from '../utils/sound';
 
 const BridgeGame = lazy(() => import('../App'));
 const RescueGame = lazy(() => import('./RescueGame'));
 
+const BADGE_ITEMS: Array<{ id: ParkGameId; icon: string; name: string }> = [
+  { id: 'bridge', icon: '🛡️', name: '橋樑衝鋒' },
+  { id: 'rescue', icon: '🗼', name: '星光燈塔' },
+  { id: 'siege', icon: '🏰', name: '攻城大軍' },
+  { id: 'cannon', icon: '❄️', name: '雪地神炮' },
+  { id: 'tug', icon: '🪢', name: '數學拔河' },
+  { id: 'gem', icon: '💎', name: '寶石國王' }
+];
+
 export default function GameHub() {
   const [game, setGame] = useState<'bridge' | 'rescue' | null>(null);
-  const chooseGame = () => setGame(null);
+  const [summary, setSummary] = useState<ParkSummary>(() => getParkSummary());
+  const [warpingTo, setWarpingTo] = useState<string | null>(null);
+
+  const refreshSummary = useCallback(() => {
+    const next = getParkSummary();
+    setSummary(next);
+    soundFX.setMuted(next.profile.muted);
+  }, []);
+
+  useEffect(() => {
+    refreshSummary();
+    const onFocus = () => refreshSummary();
+    const onPageShow = () => {
+      setWarpingTo(null);
+      refreshSummary();
+    };
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [refreshSummary]);
+
+  const chooseGame = () => {
+    setGame(null);
+    refreshSummary();
+  };
+
+  const handleToggleMute = () => {
+    const nextMuted = !summary.profile.muted;
+    setParkMuted(nextMuted);
+    soundFX.setMuted(nextMuted);
+    if (!nextMuted) soundFX.playLaneSelect();
+    refreshSummary();
+  };
+
+  const handleExternalLaunch = (e: MouseEvent<HTMLAnchorElement>, href: string, title: string) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    setWarpingTo(title);
+    window.setTimeout(() => {
+      window.location.href = href;
+    }, 120);
+  };
+
+  const gameStarsText = (id: ParkGameId) => {
+    const rec = summary.profile.games[id];
+    return rec.stars > 0 ? `★ ${rec.stars}／${rec.maxStars}` : '✨ 等你征服';
+  };
 
   if (game) {
     return (
-      <Suspense fallback={<p className="p-8 text-center text-slate-200 font-bold" role="status">正在載入遊戲…</p>}>
+      <Suspense fallback={<p className="p-8 text-center text-slate-200 font-bold" role="status">正在傳送至戰場…</p>}>
         {game === 'bridge' ? <BridgeGame onChooseGame={chooseGame} /> : <RescueGame onChooseGame={chooseGame} />}
       </Suspense>
     );
   }
 
   return (
-    <main className="game-hub min-h-svh flex items-center justify-center px-4 py-7 sm:px-6 sm:py-9">
+    <main className="game-hub min-h-svh flex items-center justify-center px-4 py-6 sm:px-6 sm:py-8">
+      {warpingTo && (
+        <div className="warp-curtain" role="status" aria-live="polite">
+          <Sparkles className="h-10 w-10 text-amber-300 animate-pulse" aria-hidden="true" />
+          <p className="text-lg font-black text-amber-200">正在傳送至《{warpingTo}》…</p>
+        </div>
+      )}
+
       <div className="page-enter w-full max-w-5xl">
-        <header className="mb-6 sm:mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <header className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/35 bg-cyan-400/10 px-3.5 py-1 text-xs font-black tracking-wide text-cyan-200">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-400/15 px-3.5 py-1 text-xs font-black tracking-wide text-amber-200">
               <Sparkles size={14} aria-hidden="true" />
-              互動數學遊戲大廳 · 四大類別 · 六款遊戲
+              六大戰場隨時開波 · 即點即玩
             </div>
-            <h1 className="mt-2.5 text-3xl sm:text-5xl font-black tracking-tight text-white">數學闖關樂園</h1>
-            <p className="mt-1.5 text-sm sm:text-base text-slate-300">
-              揀選心算、路線比較、雙人拔河，或者配對立體圖形救國王。
+            <h1 className="mt-2 text-3xl sm:text-5xl font-black tracking-tight text-white">
+              數學冒險遊樂場
+            </h1>
+            <p className="mt-1 text-sm sm:text-base text-slate-300">
+              收集六大關卡星章，解鎖神射手、炮陣長到「傳奇數學王者」皇冠稱號！
             </p>
           </div>
-          <div className="hidden sm:flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-900/60 px-4 py-2 text-xs font-bold text-slate-300">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" aria-hidden="true" />
-            <span>支援桌面鍵盤 · 平板觸控即開即玩</span>
-          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleMute}
+            aria-pressed={!summary.profile.muted}
+            className="inline-flex items-center justify-center gap-2 self-start sm:self-auto rounded-2xl border border-white/20 bg-slate-900/75 px-4 py-2.5 text-sm font-black text-white shadow-md hover:border-cyan-300/60 hover:bg-slate-800 cursor-pointer"
+          >
+            {summary.profile.muted ? (
+              <>
+                <VolumeX size={18} className="text-rose-300" aria-hidden="true" />
+                <span>全站靜音中</span>
+              </>
+            ) : (
+              <>
+                <Volume2 size={18} className="text-emerald-300" aria-hidden="true" />
+                <span>音效開啟</span>
+              </>
+            )}
+          </button>
         </header>
 
-        <a href="./gem-king/" className="mb-6 flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-amber-300/60 bg-amber-300 px-4 py-3 font-black text-slate-950 shadow-md hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 sm:px-6">
-          <span><span className="mr-2 text-sm">3D 全面升級</span>數學寶石救國王 3D（四大地宮・3D 角色・乘法／求缺數／立體圖形）</span>
-          <ArrowRight size={22} aria-hidden="true" />
+        {/* 勇士榮譽櫃 */}
+        <section aria-label="勇士榮譽護照" className="hero-honour-bar mb-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="rank-chip">
+                <span className="text-xl" aria-hidden="true">{summary.rank.icon}</span>
+                <div>
+                  <div className="text-[11px] font-bold text-slate-300 leading-none">現時稱號</div>
+                  <div className="text-base font-black leading-tight" style={{ color: summary.rank.color }}>
+                    {summary.rank.title}
+                  </div>
+                </div>
+              </div>
+              <div className="text-sm font-black text-amber-200">
+                ★ {summary.totalStars} <span className="text-xs text-slate-400">／ {summary.totalMaxStars} 星章</span>
+                <span className="ml-3 text-xs font-bold text-cyan-200">🏆 勝場 {summary.totalWins} 次</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5" aria-label="六款遊戲征服勳章">
+              {BADGE_ITEMS.map((b) => {
+                const earned = summary.unlockedBadges.includes(b.id);
+                return (
+                  <span
+                    key={b.id}
+                    className={`medal-dot ${earned ? 'earned' : ''}`}
+                    title={`${b.name}：${earned ? '已取得戰績' : '未挑戰'}`}
+                    aria-label={`${b.name}${earned ? '已點亮' : '未點亮'}`}
+                  >
+                    {b.icon}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <div className="mb-1 flex items-center justify-between text-xs font-bold text-slate-300">
+              <span>
+                {summary.nextRank
+                  ? `再儲 ${summary.nextRank.minStars - summary.totalStars} 粒星即升階：${summary.nextRank.icon} ${summary.nextRank.title}`
+                  : '🎉 已登上最高殿堂！你是全樂園的傳奇數學王者！'}
+              </span>
+              <span className="tabular-nums text-amber-300">{summary.progressPct}%</span>
+            </div>
+            <div className="xp-bar-track" role="progressbar" aria-valuenow={summary.progressPct} aria-valuemin={0} aria-valuemax={100}>
+              <div className="xp-bar-fill" style={{ width: `${summary.progressPct}%` }} />
+            </div>
+          </div>
+        </section>
+
+        {/* 焦點主打推薦 */}
+        <a
+          href="./gem-king/"
+          onClick={(e) => handleExternalLaunch(e, './gem-king/', '數學寶石救國王 3D')}
+          className="mb-6 flex min-h-16 items-center justify-between gap-3 rounded-2xl border-2 border-amber-300/80 bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 px-4 py-3 font-black text-slate-950 shadow-[0_8px_24px_rgba(245,158,11,0.35)] transition hover:-translate-y-0.5 hover:brightness-105 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-300 sm:px-6"
+        >
+          <span className="flex items-center gap-2.5">
+            <Flame size={22} className="shrink-0 text-rose-700" aria-hidden="true" />
+            <span>
+              <span className="mr-2 rounded-full bg-rose-700 px-2.5 py-0.5 text-xs text-white">熱門 3D 大作</span>
+              數學寶石救國王 3D · Q 彈寶石爆裂 × 水晶炸彈連消！
+            </span>
+          </span>
+          <ArrowRight size={22} className="shrink-0" aria-hidden="true" />
         </a>
 
-        {/* 分類一：2D 心算求值系列 */}
+        {/* 分類一：3D 衝鋒守塔大作戰 */}
         <section aria-labelledby="cat-calc" className="mb-7">
           <div className="hub-cat-head">
-            <h2 id="cat-calc" className="text-base sm:text-lg font-black text-sky-200">一、2D 心算求值系列</h2>
-            <span className="text-xs font-bold text-slate-300">練習進位加法、數感與乘法表</span>
+            <h2 id="cat-calc" className="text-base sm:text-lg font-black text-sky-200">一、3D 衝鋒守塔大作戰</h2>
+            <span className="text-xs font-bold text-slate-300">秒速計對搶增援・集氣開大絕擊退魔王</span>
           </div>
           <div className="grid gap-5 md:grid-cols-2">
             {/* 遊戲 01：橋樑算術衝鋒 */}
@@ -58,9 +220,9 @@ export default function GameHub() {
                 <div className="game-banner-scrim game-scrim-bridge" />
                 <div className="game-banner-top">
                   <span className="game-badge game-badge-bridge">
-                    <Castle size={13} aria-hidden="true" /> 遊戲 01 · 跑道求值
+                    <Castle size={13} aria-hidden="true" /> 01 · 軍團跑道戰
                   </span>
-                  <span className="game-scale-pill">20 題闖關</span>
+                  <span className="card-star-pill">{gameStarsText('bridge')}</span>
                 </div>
                 <div className="game-banner-visual">
                   <span
@@ -73,20 +235,20 @@ export default function GameHub() {
 
               <div className="game-card-body">
                 <div>
-                  <p className="game-subtitle text-sky-300">算式計值 · 軍團跑道對戰</p>
+                  <p className="game-subtitle text-sky-300">衝過算術閘門 · 武器一路爆升</p>
                   <h3 className="mt-1 text-2xl font-black tracking-tight text-white">橋樑算術衝鋒</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  閱讀上方算式或數感題，揀選正確答案跑道衝鋒增兵，升級武器決戰守關首領。
+                  帶住小兵飛奔過海！每撞破一扇正解閘門就瘋狂增兵升武器，齊齊轟飛終點大魔王！
                 </p>
-                <div className="game-tags" aria-label="涵蓋訓練項目">
-                  <span className="game-tag">20–100 加法</span>
-                  <span className="game-tag">基礎數感</span>
-                  <span className="game-tag">2–9 乘法</span>
-                  <span className="game-tag">5–15 秒自選</span>
+                <div className="game-tags" aria-label="玩法亮點">
+                  <span className="game-tag">3D 跨海兵團</span>
+                  <span className="game-tag">親手轟爆巨獸</span>
+                  <span className="game-tag">加減乘全涵蓋</span>
+                  <span className="game-tag">武器爆升進化</span>
                 </div>
                 <span className="game-card-action">
-                  進入《橋樑算術衝鋒》 <ArrowRight size={18} aria-hidden="true" />
+                  立即衝鋒！ <ArrowRight size={18} aria-hidden="true" />
                 </span>
               </div>
             </button>
@@ -97,9 +259,9 @@ export default function GameHub() {
                 <div className="game-banner-scrim game-scrim-rescue" />
                 <div className="game-banner-top">
                   <span className="game-badge game-badge-rescue">
-                    <RadioTower size={13} aria-hidden="true" /> 遊戲 02 · 科幻守塔
+                    <RadioTower size={13} aria-hidden="true" /> 02 · 星光守塔戰
                   </span>
-                  <span className="game-scale-pill">10 題快玩</span>
+                  <span className="card-star-pill">{gameStarsText('rescue')}</span>
                 </div>
                 <div className="game-banner-visual">
                   <img src={rescueCaptainUrl} alt="" className="game-banner-char" />
@@ -108,42 +270,46 @@ export default function GameHub() {
 
               <div className="game-card-body">
                 <div>
-                  <p className="game-subtitle text-teal-300">限時快答 · 能量護塔防衛</p>
+                  <p className="game-subtitle text-teal-300">雙管光束掃射 · 點亮五層能量塔</p>
                   <h3 className="mt-1 text-2xl font-black tracking-tight text-white">星光燈塔保衛戰</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  帶領機械人小隊駐守星光大橋，限時算出答案發射能量波，擊退怪物並點亮五層燈塔。
+                  左右閃避怪物來襲！秒答算式為機械人隊長充能，發射強光炮掃清大橋怪獸軍團！
                 </p>
-                <div className="game-tags" aria-label="涵蓋訓練項目">
-                  <span className="game-tag">20–100 加法</span>
-                  <span className="game-tag">基礎數感</span>
-                  <span className="game-tag">快答守橋</span>
-                  <span className="game-tag">護盾攻防</span>
+                <div className="game-tags" aria-label="玩法亮點">
+                  <span className="game-tag">3D 五層水晶塔</span>
+                  <span className="game-tag">星光大絕清場</span>
+                  <span className="game-tag">加減乘全涵蓋</span>
+                  <span className="game-tag">魔王壓軸波次</span>
                 </div>
                 <span className="game-card-action">
-                  進入《星光燈塔保衛戰》 <ArrowRight size={18} aria-hidden="true" />
+                  守護燈塔！ <ArrowRight size={18} aria-hidden="true" />
                 </span>
               </div>
             </button>
           </div>
         </section>
 
-        {/* 分類二：3D 路線比較系列 */}
+        {/* 分類二：3D 千軍萬馬攻防 */}
         <section aria-labelledby="cat-compare">
           <div className="hub-cat-head">
-            <h2 id="cat-compare" className="text-base sm:text-lg font-black text-amber-200">二、3D 路線比較系列</h2>
-            <span className="text-xs font-bold text-slate-300">比較算式增幅 · 即時兵力推進攻防</span>
+            <h2 id="cat-compare" className="text-base sm:text-lg font-black text-amber-200">二、3D 千軍萬馬攻防</h2>
+            <span className="text-xs font-bold text-slate-300">揀出最多兵力路線・親手改寫戰局</span>
           </div>
           <div className="grid gap-5 md:grid-cols-2">
             {/* 遊戲 03：數學大軍：攻城救公主 */}
-            <a href="./army-gates/" className="game-card game-card-siege">
+            <a
+              href="./army-gates/"
+              onClick={(e) => handleExternalLaunch(e, './army-gates/', '數學大軍：攻城救公主')}
+              className="game-card game-card-siege"
+            >
               <div className="game-card-banner game-banner-siege">
                 <div className="game-banner-scrim game-scrim-siege" />
                 <div className="game-banner-top">
                   <span className="game-badge game-badge-siege">
-                    <Flag size={13} aria-hidden="true" /> 遊戲 03 · 3D 城堡攻堅
+                    <Swords size={13} aria-hidden="true" /> 03 · 3D 攻城戰
                   </span>
-                  <span className="game-scale-pill">連破三牆</span>
+                  <span className="card-star-pill">{gameStarsText('siege')}</span>
                 </div>
                 <div className="game-banner-visual game-banner-pair">
                   <img src="./army-gates/art/commander.webp" alt="" className="game-banner-char-sm" />
@@ -153,33 +319,37 @@ export default function GameHub() {
 
               <div className="game-card-body">
                 <div>
-                  <p className="game-subtitle text-amber-300">門數比大小 · 3D 三牆破陣</p>
+                  <p className="game-subtitle text-amber-300">大門極速倍增 · 連破三道巨型城牆</p>
                   <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學大軍：攻城救公主</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  即時比較左右數學門揀選最大兵力，配合限時「答題大炮」機關掃射，連破三道城牆救出公主！
+                  3D 騎士大軍穿過倍增城門狂招數百兵力！發射 3D 黃金大炮轟走真 3D 巨人軍團，月夜護送公主返城！
                 </p>
-                <div className="game-tags" aria-label="涵蓋訓練項目">
-                  <span className="game-tag">加減混合</span>
-                  <span className="game-tag">加減乘混合</span>
-                  <span className="game-tag">雙門比大小</span>
-                  <span className="game-tag">3D 機關大炮</span>
+                <div className="game-tags" aria-label="玩法亮點">
+                  <span className="game-tag">真 3D 巨人與公主</span>
+                  <span className="game-tag">3D 騎士千軍陣</span>
+                  <span className="game-tag">三道城牆激戰</span>
+                  <span className="game-tag">月夜護送任務</span>
                 </div>
                 <span className="game-card-action">
-                  進入《數學大軍》 <ArrowRight size={18} aria-hidden="true" />
+                  攻城救公主！ <ArrowRight size={18} aria-hidden="true" />
                 </span>
               </div>
             </a>
 
             {/* 遊戲 04：數學神炮：雪地三路 */}
-            <a href="./cannon-battle/" className="game-card game-card-cannon">
+            <a
+              href="./cannon-battle/"
+              onClick={(e) => handleExternalLaunch(e, './cannon-battle/', '數學神炮：雪地三路')}
+              className="game-card game-card-cannon"
+            >
               <div className="game-card-banner game-banner-cannon">
                 <div className="game-banner-scrim game-scrim-cannon" />
                 <div className="game-banner-top">
                   <span className="game-badge game-badge-cannon">
-                    <Snowflake size={13} aria-hidden="true" /> 遊戲 04 · 3D 雪地三路
+                    <Snowflake size={13} aria-hidden="true" /> 04 · 3D 雪地砲陣
                   </span>
-                  <span className="game-scale-pill">三路推線</span>
+                  <span className="card-star-pill">{gameStarsText('cannon')}</span>
                 </div>
                 <div className="game-banner-visual" aria-hidden="true">
                   <svg viewBox="0 0 118 88" className="h-[88px] w-[118px] drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]">
@@ -197,100 +367,110 @@ export default function GameHub() {
 
               <div className="game-card-body">
                 <div>
-                  <p className="game-subtitle text-cyan-300">三路連環門 · 識破誘餌門推線</p>
+                  <p className="game-subtitle text-cyan-300">三路神炮連射 · 睇穿誘餌門橫掃紅軍</p>
                   <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學神炮：雪地三路</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  判斷左中右三條跑道連環運算結果，識破誘餌門並發射藍軍炮陣壓制紅軍！（附老師設定面板）
+                  高空拋物線神炮連發，睇穿誘餌門率領雙炮手千人混戰！挑戰 12 關冰雪王國，轟爆破城魔王戰車！
                 </p>
-                <div className="game-tags" aria-label="涵蓋訓練項目">
-                  <span className="game-tag">加減混合</span>
-                  <span className="game-tag">加減乘混合</span>
-                  <span className="game-tag">三路連環（防誘餌）</span>
-                  <span className="game-tag">老師設定面板</span>
+                <div className="game-tags" aria-label="玩法亮點">
+                  <span className="game-tag">冰雪 12 關戰役</span>
+                  <span className="game-tag">拋物線神炮</span>
+                  <span className="game-tag">破城魔王戰車</span>
+                  <span className="game-tag">千人同屏混戰</span>
                 </div>
                 <span className="game-card-action">
-                  進入《數學神炮：雪地三路》 <ArrowRight size={18} aria-hidden="true" />
+                  開炮推線！ <ArrowRight size={18} aria-hidden="true" />
                 </span>
               </div>
             </a>
           </div>
         </section>
 
-        <section aria-labelledby="cat-duel" className="mt-7">
-          <div className="hub-cat-head">
-            <h2 id="cat-duel" className="text-lg font-black text-cyan-200">三、雙人對戰系列</h2>
-            <span className="text-xs font-bold text-slate-300">20 題限時拔河 · 10 題後加速至 3 秒</span>
-          </div>
-          <a className="game-card game-card-cannon" href="./tug-arena/">
-            <div className="game-card-banner" style={{backgroundImage:"url('./tug-arena/arena.webp')",backgroundSize:'cover',backgroundPosition:'center'}}>
-              <div className="game-banner-top">
-                <span className="game-badge game-badge-cannon">遊戲 05 · 山巔競技場</span>
-                <span className="game-scale-pill">20 題對戰</span>
-              </div>
+        {/* 分類三 & 四：雙人拔河 ＆ 3D 寶石王 */}
+        <div className="mt-7 grid gap-5 md:grid-cols-2">
+          <section aria-labelledby="cat-duel">
+            <div className="hub-cat-head">
+              <h2 id="cat-duel" className="text-base sm:text-lg font-black text-cyan-200">三、3D 拔河競技場</h2>
+              <span className="text-xs font-bold text-slate-300">10 題後秒變 3 秒神速拉鋸</span>
             </div>
-            <div className="game-card-body"><h3 className="text-2xl font-black">數學拔河</h3>
-              <p>兩隊共用一部平板同場作答 20 題：前 10 題每題 5 秒，後 10 題加速至 3 秒，完場清晰顯示勝負對比。</p>
-              <div className="game-tags" aria-label="涵蓋訓練項目">
-                <span className="game-tag">每場 20 題</span>
-                <span className="game-tag">前 10 題 5 秒</span>
-                <span className="game-tag">後 10 題 3 秒加速</span>
-                <span className="game-tag">完場勝負對比</span>
+            <a
+              className="game-card game-card-cannon"
+              href="./tug-arena/"
+              onClick={(e) => handleExternalLaunch(e, './tug-arena/', '數學拔河 3D')}
+            >
+              <div
+                className="game-card-banner"
+                style={{ backgroundImage: "url('./tug-arena/arena.webp')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+              >
+                <div className="game-banner-top">
+                  <span className="game-badge game-badge-cannon">05 · 3D 山巔泥潭拔河</span>
+                  <span className="card-star-pill">{gameStarsText('tug')}</span>
+                </div>
               </div>
-              <span className="game-card-action">進入《數學拔河》 <ArrowRight size={18} aria-hidden="true" /></span>
-            </div>
-          </a>
-        </section>
+              <div className="game-card-body">
+                <div>
+                  <p className="game-subtitle text-cyan-300">單人打機械隊 ＆ 雙人激戰 · 爆氣大力拉</p>
+                  <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學拔河 3D</h3>
+                </div>
+                <p className="text-sm leading-relaxed text-slate-300">
+                  真 3D 泥潭拔河對決！可單挑鐵皮／渦輪／霸王機械隊或雙人同機激鬥，連對 3 題爆氣猛拉、尾段黃金 ×2 大逆轉！
+                </p>
+                <div className="game-tags" aria-label="玩法亮點">
+                  <span className="game-tag">3D 泥潭拔河</span>
+                  <span className="game-tag">單人打機械隊</span>
+                  <span className="game-tag">3 連對爆氣拉</span>
+                  <span className="game-tag">黃金雙倍逆轉</span>
+                </div>
+                <span className="game-card-action">
+                  開始拔河對決！ <ArrowRight size={18} aria-hidden="true" />
+                </span>
+              </div>
+            </a>
+          </section>
 
-        <section aria-labelledby="cat-gems" className="mt-7">
-          <div className="hub-cat-head">
-            <h2 id="cat-gems" className="text-lg font-black text-amber-200">四、圖形與數學配對（3D 專業升級）</h2>
-            <span className="text-xs font-bold text-slate-300">Three.js 立體角色舞台 · 加減乘・求缺數・即時 3D 圖形</span>
-          </div>
-          <a className="game-card game-card-siege" href="./gem-king/">
-            <div className="game-card-banner" style={{backgroundImage:"url('./gem-king/cover.webp')",backgroundSize:'cover',backgroundPosition:'center'}}>
-              <div className="game-banner-top">
-                <span className="game-badge game-badge-siege">遊戲 06 · 3D 寶石救國王</span>
-                <span className="game-scale-pill">4 大地宮章節</span>
+          <section aria-labelledby="cat-gems">
+            <div className="hub-cat-head">
+              <h2 id="cat-gems" className="text-base sm:text-lg font-black text-amber-200">四、3D 地宮寶石消消樂</h2>
+              <span className="text-xs font-bold text-slate-300">皇家神技冰封藤蔓・旋轉立體圖形</span>
+            </div>
+            <a
+              className="game-card game-card-siege"
+              href="./gem-king/"
+              onClick={(e) => handleExternalLaunch(e, './gem-king/', '數學寶石救國王 3D')}
+            >
+              <div
+                className="game-card-banner"
+                style={{ backgroundImage: "url('./gem-king/cover.svg')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+              >
+                <div className="game-banner-top">
+                  <span className="game-badge game-badge-siege">
+                    <Crown size={13} aria-hidden="true" /> 06 · 3D 寶石救國王
+                  </span>
+                  <span className="card-star-pill">{gameStarsText('gem')}</span>
+                </div>
               </div>
-            </div>
-            <div className="game-card-body"><h3 className="text-2xl font-black">數學寶石救國王 3D</h3>
-              <p>全 3D 國王、礦工騎士與藤蔓怪獸實時演出！配對加減乘、求缺數或旋轉 3D 立體圖形，引爆水晶炸彈並發動皇家冰封破石。</p>
-              <div className="game-tags" aria-label="涵蓋訓練項目">
-                <span className="game-tag">四大 3D 地宮章節</span>
-                <span className="game-tag">加減乘與求缺數</span>
-                <span className="game-tag">3D 旋轉立體圖形</span>
-                <span className="game-tag">水晶炸彈與皇家神技</span>
+              <div className="game-card-body">
+                <div>
+                  <p className="game-subtitle text-amber-300">四大 3D 神秘地宮 · Q 彈水晶爆破連消</p>
+                  <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學寶石救國王 3D</h3>
+                </div>
+                <p className="text-sm leading-relaxed text-slate-300">
+                  配對同答案算式或旋轉 3D 立體圖形！炸出雙環水晶炸彈開通隧道，搶先排走碎石救出國王！
+                </p>
+                <div className="game-tags" aria-label="玩法亮點">
+                  <span className="game-tag">4 大 3D 關卡章節</span>
+                  <span className="game-tag">立體圖形即場轉</span>
+                  <span className="game-tag">水晶炸彈連環爆</span>
+                  <span className="game-tag">皇家冰封破石神技</span>
+                </div>
+                <span className="game-card-action">
+                  衝入地宮救國王！ <ArrowRight size={18} aria-hidden="true" />
+                </span>
               </div>
-              <span className="game-card-action">進入《數學寶石救國王 3D》 <ArrowRight size={18} aria-hidden="true" /></span>
-            </div>
-          </a>
-        </section>
-
-        <section className="hub-guide mt-6" aria-label="快速揀選指南">
-          <div className="flex items-center gap-2 text-xs font-black tracking-wide text-amber-200 mb-3">
-            <Compass size={15} aria-hidden="true" />
-            <span>快速揀選指南 · 按練習重點配對遊戲</span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs leading-relaxed">
-            <div className="hub-guide-item">
-              <strong className="text-sky-200">練心算求值與乘法表</strong>
-              <p className="mt-0.5 text-slate-300">《橋樑算術衝鋒》：20 題闖關，練 20–100 加法、數感與 2–9 乘法。</p>
-            </div>
-            <div className="hub-guide-item">
-              <strong className="text-teal-200">短時間快答與反應</strong>
-              <p className="mt-0.5 text-slate-300">《星光燈塔保衛戰》：10 題緊湊守塔，適合課堂熱身或快答反應。</p>
-            </div>
-            <div className="hub-guide-item">
-              <strong className="text-amber-200">雙門比較與三牆破陣</strong>
-              <p className="mt-0.5 text-slate-300">《數學大軍：攻城救公主》：比左右門兵力增幅，連戰多層巨人救公主。</p>
-            </div>
-            <div className="hub-guide-item">
-              <strong className="text-cyan-200">三路多步算式與防誘餌</strong>
-              <p className="mt-0.5 text-slate-300">《數學神炮：雪地三路》：左中右三路疊加運算，避免誤入最大數誘餌。</p>
-            </div>
-          </div>
-        </section>
+            </a>
+          </section>
+        </div>
       </div>
     </main>
   );

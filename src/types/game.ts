@@ -1,4 +1,11 @@
-export type QuestionModeId = 'ADD_20' | 'ADD_50' | 'ADD_100' | 'NUMBER_SENSE' | 'MULTIPLY_DIGITS';
+export type QuestionModeId =
+  | 'ADD_20'
+  | 'SUB_20'
+  | 'ADD_50'
+  | 'MIXED_50'
+  | 'ADD_100'
+  | 'NUMBER_SENSE'
+  | 'MULTIPLY_DIGITS';
 
 export type GameState = 'PLAYING' | 'BOSS_FIGHT' | 'SUMMARY';
 
@@ -35,7 +42,7 @@ export interface QuestionItem {
   prompt: string;
   numA?: number;
   numB?: number;
-  operator?: '+' | '×';
+  operator?: '+' | '-' | '×';
   solution?: string;
   leftOption: number;
   rightOption: number;
@@ -64,3 +71,11 @@ export interface ModeProgress {
 }
 
 export type ProgressMap = Record<QuestionModeId, ModeProgress>;
+
+export interface BossWeakpointQuestion {
+  id: number;
+  prompt: string;
+  options: [number, number, number];
+  correctAnswer: number;
+  solution: string;
+}

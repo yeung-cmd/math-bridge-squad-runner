@@ -22,7 +22,9 @@ interface Props {
 export function SettingsScreen(props: Props) {
   const isRescue = props.game === 'rescue';
   const count = isRescue ? 10 : 20;
-  const modes = (Object.keys(QUESTION_MODES) as QuestionModeId[]).filter(id => !isRescue || id !== 'MULTIPLY_DIGITS');
+  const modes = Object.keys(QUESTION_MODES) as QuestionModeId[];
+  const iconForMode = (id: QuestionModeId) =>
+    id === 'SUB_20' ? '−' : id === 'MIXED_50' ? '±' : id === 'MULTIPLY_DIGITS' ? '×' : id === 'NUMBER_SENSE' ? '?' : '+';
 
   return (
     <div className="setup-shell min-h-svh text-white px-4 py-6 sm:py-10" data-theme={isRescue ? 'rescue' : 'bridge'}>
@@ -42,22 +44,22 @@ export function SettingsScreen(props: Props) {
                 : 'border-sky-300/40 bg-sky-400/15 text-sky-200'
             }`}
           >
-            {isRescue ? '遊戲 02 · 2D 科幻守塔' : '遊戲 01 · 2D 跑道求值'}
+            {isRescue ? '遊戲 02 · 3D 星光守塔戰' : '遊戲 01 · 3D 跨海軍團戰'}
           </span>
         </div>
 
         <header className="text-center mb-6 sm:mb-8">
           <div className="inline-flex items-center gap-2 text-cyan-200 text-xs sm:text-sm tracking-widest font-bold mb-3">
             <Sparkles size={16} aria-hidden="true" />
-            <span>{isRescue ? '限時快答 · 能量護塔防衛' : '算式計值 · 軍團跑道對戰'}</span>
+            <span>{isRescue ? '3D 五層水晶塔 · 集氣放星光大絕！' : '3D 跨海兵團 · 武器爆升轟飛巨獸！'}</span>
           </div>
           <h1 className="text-3xl sm:text-5xl font-black leading-tight">
-            {isRescue ? '星光燈塔保衛戰' : '橋樑算術衝鋒'}
+            {isRescue ? '星光燈塔保衛戰 3D' : '橋樑算術衝鋒 3D'}
           </h1>
           <p className="text-sm sm:text-base text-slate-300 mt-3 max-w-xl mx-auto">
             {isRescue
-              ? '選好題庫範圍與每題限時，發射能量波擊退怪物並點亮五層燈塔。'
-              : '選好題庫範圍與衝刺時間，答對問題擴大軍團、升級武器並決戰守關首領！'}
+              ? '揀好題庫與節奏即刻出戰！答對儲滿星光能量開大絕清場，頂住第 10 題魔王攻勢！'
+              : '揀好題庫衝刺時間，帶住 3D 小兵撞破正解大門爆升武器，終點親手轟爆巨獸魔王！'}
           </p>
         </header>
 
@@ -70,7 +72,7 @@ export function SettingsScreen(props: Props) {
               每關 {count} 題，完成後{isRescue ? '依答對題數點亮燈塔。' : '與守關首領正面對決。'}
             </p>
             <div className="grid gap-2.5">
-              {modes.map((id, index) => {
+              {modes.map((id) => {
                 const cfg = QUESTION_MODES[id];
                 const active = props.selectedMode === id;
                 const rec = props.progress?.[id];
@@ -91,7 +93,7 @@ export function SettingsScreen(props: Props) {
                         active ? 'bg-cyan-300 text-slate-950' : 'bg-slate-800 text-slate-300'
                       }`}
                     >
-                      {id === 'MULTIPLY_DIGITS' ? '×' : index === 3 ? '?' : '+'}
+                      {iconForMode(id)}
                     </span>
                     <span className="flex-1 min-w-0">
                       <span className="flex flex-wrap items-center gap-2">
@@ -195,7 +197,7 @@ export function SettingsScreen(props: Props) {
             className="start-button inline-flex justify-center items-center gap-3 rounded-2xl bg-amber-300 text-slate-950 px-12 py-4 text-xl font-black cursor-pointer w-full sm:w-auto"
           >
             <Play className="fill-current" />
-            {props.starting ? '正在載入場景…' : '開始遊戲'}
+            {props.starting ? '正在載入 3D 舞台…' : '立即開戰！'}
           </button>
           <p className="text-xs text-slate-400 mt-3.5">
             {QUESTION_MODES[props.selectedMode].title} · 每題 {props.questionDuration} 秒 · 共 {count} 題

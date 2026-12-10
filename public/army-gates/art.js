@@ -26,7 +26,127 @@ const armyArt = (() => {
     group.add(m);
     return m;
   }
+  const tintColorTmp = new THREE.Color();
+  const cBaseTmp = new THREE.Color();
+  const cTintTmp = new THREE.Color();
+
+  // Merge transformed non-indexed parts with linear vertex colors into one BufferGeometry.
+  function mergeColoredParts(parts) {
+    let totalVerts = 0;
+    const prepared = [];
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const eu = new THREE.Euler();
+    const vPos = new THREE.Vector3();
+    const vScale = new THREE.Vector3();
+    for (const part of parts) {
+      const g = part.geo.index ? part.geo.toNonIndexed() : part.geo.clone();
+      g.deleteAttribute('uv');
+      eu.set(part.rx || 0, part.ry || 0, part.rz || 0);
+      q.setFromEuler(eu);
+      m4.compose(
+        vPos.set(part.x || 0, part.y || 0, part.z || 0),
+        q,
+        vScale.set(part.sx ?? 1, part.sy ?? 1, part.sz ?? 1)
+      );
+      g.applyMatrix4(m4);
+      const posAttr = g.attributes.position;
+      const normAttr = g.attributes.normal;
+      totalVerts += posAttr.count;
+      prepared.push({ g, posAttr, normAttr, color: part.color });
+    }
+    const positions = new Float32Array(totalVerts * 3);
+    const normals = new Float32Array(totalVerts * 3);
+    const colors = new Float32Array(totalVerts * 3);
+    let offset = 0;
+    for (const item of prepared) {
+      const cnt = item.posAttr.count;
+      positions.set(item.posAttr.array, offset * 3);
+      if (item.normAttr) normals.set(item.normAttr.array, offset * 3);
+      tintColorTmp.setHex(item.color).convertSRGBToLinear();
+      for (let i = 0; i < cnt; i++) {
+        const idx = (offset + i) * 3;
+        colors[idx] = tintColorTmp.r;
+        colors[idx + 1] = tintColorTmp.g;
+        colors[idx + 2] = tintColorTmp.b;
+      }
+      offset += cnt;
+      item.g.dispose();
+    }
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    out.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    out.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return out;
+  }
+
+  function addGroundShadow(group, rx, rz, opacity = 0.28) {
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 24),
+      new THREE.MeshBasicMaterial({ color: 0x2b2832, transparent: true, opacity, depthWrite: false })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.028;
+    shadow.scale.set(rx, rz, 1);
+    group.add(shadow);
+    return shadow;
+  }
+
   function sprite(name, w, h) {
+    if (name === 'barrel') {
+      const g = new THREE.Group();
+      const oak = new THREE.MeshPhongMaterial({ color: 0x92400e, shininess: 22 });
+      const iron = new THREE.MeshPhongMaterial({ color: 0x334155, shininess: 65 });
+      const redBand = new THREE.MeshPhongMaterial({ color: 0xdc2626, shininess: 35 });
+      const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.34, w * 0.31, h * 0.80, 14), oak);
+      cyl.position.y = h * 0.42;
+      g.add(cyl);
+      for (const yRatio of [0.16, 0.42, 0.68]) {
+        const hoop = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.365, w * 0.365, h * 0.08, 14), iron);
+        hoop.position.y = h * yRatio;
+        g.add(hoop);
+      }
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.28, w * 0.30, h * 0.08, 14), redBand);
+      cap.position.y = h * 0.82;
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.355, w * 0.355, h * 0.14, 14), redBand);
+      stripe.position.y = h * 0.42;
+      const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, h * 0.16, 6), new THREE.MeshLambertMaterial({ color: 0xd6d3d1 }));
+      fuse.position.set(0.05, h * 0.90, 0);
+      fuse.rotation.z = -0.25;
+      const spark = new THREE.Mesh(new THREE.OctahedronGeometry(w * 0.13, 0), sparkMat);
+      spark.position.set(0.08, h * 0.98, 0);
+      addGroundShadow(g, w * 0.42, w * 0.36, 0.3);
+      g.add(cap, stripe, fuse, spark);
+      return g;
+    }
+    if (name === 'chest') {
+      const g = new THREE.Group();
+      const wood = new THREE.MeshPhongMaterial({ color: 0x78350f, shininess: 28 });
+      const gold = new THREE.MeshPhongMaterial({ color: 0xfbbf24, shininess: 90 });
+      const gem = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, h * 0.50, w * 0.58), wood);
+      base.position.y = h * 0.26;
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.29, w * 0.29, w * 0.86, 12, 1, false, 0, Math.PI), wood);
+      lid.rotation.z = Math.PI / 2;
+      lid.rotation.y = Math.PI / 2;
+      lid.position.y = h * 0.51;
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(w * 0.90, h * 0.10, w * 0.62), gold);
+      rim.position.y = h * 0.50;
+      g.add(base, lid, rim);
+      for (const sx of [-0.30, 0.30]) {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.09, h * 0.56, w * 0.62), gold);
+        strap.position.set(w * sx, h * 0.30, 0);
+        g.add(strap);
+      }
+      const clasp = new THREE.Mesh(new THREE.BoxGeometry(w * 0.22, h * 0.26, 0.12), gold);
+      clasp.position.set(0, h * 0.46, w * 0.30);
+      const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(w * 0.09, 0), gem);
+      jewel.position.set(0, h * 0.46, w * 0.35);
+      addGroundShadow(g, w * 0.50, w * 0.38, 0.3);
+      g.add(clasp, jewel);
+      return g;
+    }
     const mat = new THREE.SpriteMaterial({ map: texture(name), alphaTest: .22, transparent: false });
     const sp = new THREE.Sprite(mat);
     sp.center.set(.5, 0);
@@ -34,43 +154,308 @@ const armyArt = (() => {
     return sp;
   }
 
-  // Subdivided marching character mesh with animated stride & subtle shoulder sway.
+  // True 3D articulated characters for all boss giants & princess (no 2D billboards).
   function marchingFigure(name, width, height) {
     const group = new THREE.Group();
-    const geometry = new THREE.PlaneGeometry(width, height, 12, 16);
-    geometry.translate(0, height / 2, 0);
-    const body = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
-      map: texture(name), alphaTest: .24, side: THREE.DoubleSide
-    }));
-    const positions = geometry.attributes.position;
-    positions.setUsage(THREE.DynamicDrawUsage);
-    const rest = positions.array.slice();
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24),
-      new THREE.MeshBasicMaterial({ color: 0x3b383a, transparent: true, opacity: .28, depthWrite: false }));
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = .028;
-    shadow.scale.set(width * .38, width * .22, 1);
-    group.add(body, shadow);
+    const rig = new THREE.Group();
+    group.add(rig);
 
-    function pose(camera, phase, strength) {
-      body.quaternion.copy(camera.quaternion);
-      const swing = Math.sin(phase) * strength;
-      const shift = Math.cos(phase) * strength;
-      for (let i = 0; i < positions.count; i++) {
-        const x = rest[i * 3], y = rest[i * 3 + 1];
-        const level = y / height;
-        const side = Math.max(-1, Math.min(1, x / (width * .11)));
-        const leg = Math.max(0, 1 - level / .40);
-        const lift = Math.max(0, side * swing) * leg;
-        const lean = .026 * level * shift;
-        positions.setXYZ(i,
-          x + width * (lean + side * lift * .032),
-          y + height * (.115 * lift + level * .019 * Math.abs(swing) - level * side * shift * .013),
-          rest[i * 3 + 2]);
-      }
-      positions.needsUpdate = true;
-      shadow.position.x = width * .016 * shift;
+    const tintRecords = [];
+    function registerMat(mat) {
+      tintRecords.push({
+        mat,
+        baseColor: mat.color ? mat.color.getHex() : 0xffffff,
+        baseEmissive: mat.emissive ? mat.emissive.getHex() : 0x000000
+      });
+      return mat;
     }
+    function lamMat(color, opts = {}) {
+      return registerMat(new THREE.MeshLambertMaterial({ color, ...opts }));
+    }
+    function phoMat(color, opts = {}) {
+      return registerMat(new THREE.MeshPhongMaterial({ color, shininess: 65, ...opts }));
+    }
+    function addPart(parent, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.rotation.set(rx, ry, rz);
+      parent.add(m);
+      return m;
+    }
+
+    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const sphGeo = new THREE.SphereGeometry(0.5, 14, 10);
+    const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+    const coneGeo = new THREE.ConeGeometry(0.5, 1, 10);
+    const octGeo = new THREE.OctahedronGeometry(0.5, 0);
+
+    const torso = new THREE.Group();
+    const head = new THREE.Group();
+    const legLPivot = new THREE.Group();
+    const legRPivot = new THREE.Group();
+    const armLPivot = new THREE.Group();
+    const armRPivot = new THREE.Group();
+    let wingLPivot = null;
+    let wingRPivot = null;
+
+    const unitScale = height / 4.8;
+    rig.scale.setScalar(unitScale);
+
+    if (name === 'princess') {
+      const skin = lamMat(0xfde0c4);
+      const gownMain = phoMat(0xf472b6, { shininess: 45 });
+      const gownDeep = phoMat(0xdb2777, { shininess: 50 });
+      const gold = phoMat(0xfbbf24, { shininess: 95 });
+      const hair = lamMat(0xfacc15);
+      const white = lamMat(0xfff1f2);
+      const darkEye = lamMat(0x1e293b);
+      const ruby = phoMat(0xef4444, { emissive: 0x7f1d1d, shininess: 100 });
+      const wandStar = phoMat(0xfef08a, { emissive: 0xd97706, shininess: 90 });
+
+      rig.add(legLPivot, legRPivot, torso);
+      legLPivot.position.set(-0.26, 1.0, 0);
+      legRPivot.position.set(0.26, 1.0, 0);
+      addPart(legLPivot, boxGeo, gold, 0, -0.82, 0.08, 0.28, 0.24, 0.42);
+      addPart(legRPivot, boxGeo, gold, 0, -0.82, 0.08, 0.28, 0.24, 0.42);
+
+      // Layered royal ballgown & bodice
+      torso.position.set(0, 1.65, 0);
+      addPart(torso, new THREE.CylinderGeometry(0.45, 1.15, 1.65, 14), gownMain, 0, -0.82, 0);
+      addPart(torso, new THREE.CylinderGeometry(0.48, 1.22, 0.35, 14), gownDeep, 0, -1.48, 0);
+      addPart(torso, new THREE.CylinderGeometry(0.42, 0.36, 0.92, 12), gownDeep, 0, 0.38, 0);
+      addPart(torso, new THREE.CylinderGeometry(0.46, 0.48, 0.18, 12), gold, 0, -0.04, 0);
+      addPart(torso, sphGeo, white, 0, 0.72, 0.16, 0.55, 0.30, 0.35);
+
+      head.position.set(0, 1.24, 0);
+      torso.add(head);
+      addPart(head, sphGeo, skin, 0, 0, 0, 0.86, 0.88, 0.84);
+      addPart(head, sphGeo, hair, 0, 0.14, -0.08, 0.94, 0.82, 0.92);
+      addPart(head, sphGeo, hair, -0.40, -0.08, -0.02, 0.34, 0.64, 0.36);
+      addPart(head, sphGeo, hair, 0.40, -0.08, -0.02, 0.34, 0.64, 0.36);
+      addPart(head, sphGeo, hair, 0, -0.35, -0.36, 0.66, 0.85, 0.44);
+      addPart(head, sphGeo, darkEye, -0.17, 0.03, 0.37, 0.12, 0.15, 0.08);
+      addPart(head, sphGeo, darkEye, 0.17, 0.03, 0.37, 0.12, 0.15, 0.08);
+      addPart(head, sphGeo, gownMain, -0.27, -0.09, 0.34, 0.14, 0.09, 0.06);
+      addPart(head, sphGeo, gownMain, 0.27, -0.09, 0.34, 0.14, 0.09, 0.06);
+      // Golden tiara crown
+      addPart(head, cylGeo, gold, 0, 0.46, 0.04, 0.56, 0.18, 0.56);
+      for (const sx of [-0.18, 0, 0.18]) {
+        addPart(head, coneGeo, gold, sx, 0.63, 0.20, 0.14, 0.24, 0.14);
+      }
+      addPart(head, octGeo, ruby, 0, 0.54, 0.28, 0.14, 0.18, 0.10);
+
+      armLPivot.position.set(-0.56, 0.68, 0);
+      armRPivot.position.set(0.56, 0.68, 0);
+      torso.add(armLPivot, armRPivot);
+      addPart(armLPivot, sphGeo, white, 0, 0, 0, 0.36, 0.36, 0.36);
+      addPart(armLPivot, cylGeo, skin, -0.04, -0.34, 0.04, 0.16, 0.52, 0.16, 0, 0, -0.18);
+      addPart(armLPivot, sphGeo, skin, -0.08, -0.62, 0.06, 0.20, 0.20, 0.20);
+      addPart(armRPivot, sphGeo, white, 0, 0, 0, 0.36, 0.36, 0.36);
+      addPart(armRPivot, cylGeo, skin, 0.04, -0.32, 0.08, 0.16, 0.52, 0.16, -0.35, 0, 0.18);
+      addPart(armRPivot, sphGeo, skin, 0.08, -0.56, 0.22, 0.20, 0.20, 0.20);
+      // Royal star scepter wand
+      addPart(armRPivot, cylGeo, gold, 0.10, -0.30, 0.52, 0.08, 1.05, 0.08, Math.PI * 0.32, 0, 0);
+      addPart(armRPivot, octGeo, wandStar, 0.10, 0.05, 0.94, 0.34, 0.34, 0.34);
+    } else {
+      const palettes = {
+        warlord: {
+          armor: 0x991b1b, trim: 0xd97706, skin: 0x7c2d12, eye: 0xfef08a,
+          weapon: 0x64748b, accent: 0xf59e0b, horn: 0xfef3c7, crown: false
+        },
+        frost_giant: {
+          armor: 0x0284c7, trim: 0xbae6fd, skin: 0x38bdf8, eye: 0xe0f2fe,
+          weapon: 0x67e8f9, accent: 0x7dd3fc, horn: 0xe0f2fe, crystal: true
+        },
+        giant: {
+          armor: 0x475569, trim: 0xfbbf24, skin: 0xe2e8f0, eye: 0xfef08a,
+          weapon: 0xfde047, accent: 0x93c5fd, horn: 0xfef3c7, wings: true
+        },
+        lava_giant: {
+          armor: 0x1c1917, trim: 0xff5a1f, skin: 0x292524, eye: 0xfbbf24,
+          weapon: 0xff4500, accent: 0xf97316, horn: 0xfb923c, magma: true
+        },
+        overlord: {
+          armor: 0x3b0764, trim: 0xf59e0b, skin: 0x4c1d95, eye: 0xe879f9,
+          weapon: 0xa855f7, accent: 0xd8b4fe, horn: 0xfbbf24, crown: true
+        }
+      };
+      const pal = palettes[name] || palettes.warlord;
+      const armorMat = phoMat(pal.armor, { shininess: 65 });
+      const trimMat = phoMat(pal.trim, { shininess: 90, emissive: pal.magma ? 0x9a3412 : 0x000000 });
+      const skinMat = lamMat(pal.skin);
+      const eyeMat = phoMat(pal.eye, { emissive: pal.eye, shininess: 100 });
+      const weaponMat = phoMat(pal.weapon, {
+        shininess: 95,
+        emissive: (pal.magma || name === 'overlord') ? pal.weapon : 0x000000,
+        transparent: !!pal.crystal,
+        opacity: pal.crystal ? 0.88 : 1
+      });
+      const accentMat = phoMat(pal.accent, {
+        shininess: 85,
+        transparent: !!pal.crystal,
+        opacity: pal.crystal ? 0.84 : 1,
+        emissive: pal.magma ? 0x9a3412 : (name === 'overlord' ? 0x581c87 : 0x000000)
+      });
+      const hornMat = phoMat(pal.horn, { shininess: 80 });
+
+      rig.add(legLPivot, legRPivot, torso);
+      legLPivot.position.set(-0.48, 1.55, 0);
+      legRPivot.position.set(0.48, 1.55, 0);
+      for (const lp of [legLPivot, legRPivot]) {
+        addPart(lp, cylGeo, skinMat, 0, -0.45, 0, 0.56, 0.88, 0.56);
+        addPart(lp, boxGeo, armorMat, 0, -1.05, 0.04, 0.64, 0.72, 0.68);
+        addPart(lp, boxGeo, trimMat, 0, -0.78, 0.36, 0.44, 0.24, 0.14);
+        addPart(lp, boxGeo, armorMat, 0, -1.42, 0.15, 0.66, 0.28, 0.86);
+      }
+
+      // Massive armored torso & pauldrons
+      torso.position.set(0, 2.55, 0);
+      addPart(torso, boxGeo, armorMat, 0, -0.72, 0, 1.58, 0.56, 1.04);
+      addPart(torso, boxGeo, trimMat, 0, -0.54, 0, 1.64, 0.22, 1.10);
+      addPart(torso, new THREE.CylinderGeometry(0.95, 0.78, 1.38, 8), armorMat, 0, 0.20, 0, 1.15, 1, 0.82);
+      // Chest core / emblem on front (+z)
+      addPart(torso, octGeo, accentMat, 0, 0.32, 0.68, 0.56, 0.68, 0.34);
+
+      if (name === 'overlord') {
+        addPart(torso, new THREE.BoxGeometry(1.75, 2.35, 0.16), lamMat(0x1e1b4b), 0, -0.15, -0.72, 1, 1, 1, 0.18, 0, 0);
+      }
+
+      if (pal.wings) {
+        wingLPivot = new THREE.Group();
+        wingRPivot = new THREE.Group();
+        wingLPivot.position.set(-0.65, 0.55, -0.62);
+        wingRPivot.position.set(0.65, 0.55, -0.62);
+        torso.add(wingLPivot, wingRPivot);
+        for (const [wp, side] of [[wingLPivot, -1], [wingRPivot, 1]]) {
+          addPart(wp, boxGeo, trimMat, side * 0.95, 0.42, -0.1, 1.85, 0.24, 0.14, 0, 0, side * 0.34);
+          addPart(wp, coneGeo, accentMat, side * 0.75, -0.05, -0.12, 0.62, 1.55, 0.14, 0, 0, side * 0.22);
+          addPart(wp, coneGeo, skinMat, side * 1.35, 0.10, -0.14, 0.54, 1.65, 0.12, 0, 0, side * 0.42);
+          addPart(wp, coneGeo, accentMat, side * 1.92, 0.36, -0.16, 0.44, 1.42, 0.10, 0, 0, side * 0.65);
+        }
+      }
+
+      // Head, helmet, horns, eyes
+      head.position.set(0, 1.30, 0.08);
+      torso.add(head);
+      addPart(head, boxGeo, armorMat, 0, 0, 0, 0.92, 0.96, 0.92);
+      addPart(head, boxGeo, trimMat, 0, -0.22, 0.48, 0.72, 0.36, 0.16);
+      addPart(head, boxGeo, eyeMat, -0.21, 0.08, 0.48, 0.20, 0.12, 0.08);
+      addPart(head, boxGeo, eyeMat, 0.21, 0.08, 0.48, 0.20, 0.12, 0.08);
+
+      if (name === 'warlord' || name === 'overlord') {
+        for (const s of [-1, 1]) {
+          addPart(head, coneGeo, hornMat, s * 0.58, 0.42, 0.06, 0.28, 0.95, 0.28, 0.25, 0, -s * 0.62);
+        }
+      }
+      if (pal.crown || pal.crystal || pal.magma) {
+        for (const sx of [-0.26, 0, 0.26]) {
+          addPart(head, coneGeo, pal.crystal ? weaponMat : trimMat, sx, 0.68, 0.1, 0.24, 0.62, 0.24);
+        }
+      }
+      if (name === 'giant') {
+        addPart(head, boxGeo, trimMat, 0, 0.66, -0.04, 0.20, 0.55, 0.75);
+      }
+
+      // Shoulders + Arms + Distinct Weapons
+      armLPivot.position.set(-1.18, 0.78, 0);
+      armRPivot.position.set(1.18, 0.78, 0);
+      torso.add(armLPivot, armRPivot);
+      for (const [ap, side] of [[armLPivot, -1], [armRPivot, 1]]) {
+        addPart(ap, sphGeo, armorMat, side * 0.08, 0.08, 0, 0.88, 0.78, 0.88);
+        addPart(ap, coneGeo, pal.crystal ? weaponMat : trimMat, side * 0.24, 0.54, 0, 0.32, 0.65, 0.32, 0, 0, -side * 0.38);
+        addPart(ap, cylGeo, skinMat, side * 0.12, -0.58, 0.05, 0.46, 1.05, 0.46);
+        addPart(ap, boxGeo, armorMat, side * 0.12, -1.05, 0.10, 0.52, 0.52, 0.54);
+      }
+
+      // Left shield / magma gauntlet
+      if (name === 'warlord' || name === 'giant' || name === 'overlord') {
+        addPart(armLPivot, boxGeo, trimMat, -0.44, -0.78, 0.35, 0.16, 1.25, 1.02, 0, 0.25, 0);
+        addPart(armLPivot, octGeo, accentMat, -0.52, -0.78, 0.38, 0.24, 0.48, 0.48);
+      }
+
+      // Right Giant Weapon facing forward (+z)
+      if (name === 'warlord') {
+        addPart(armRPivot, cylGeo, trimMat, 0.14, -0.95, 0.85, 0.14, 2.25, 0.14, Math.PI * 0.42, 0, 0);
+        addPart(armRPivot, boxGeo, weaponMat, 0.14, -0.75, 1.82, 0.96, 0.68, 0.68);
+        addPart(armRPivot, coneGeo, hornMat, 0.64, -0.75, 1.82, 0.36, 0.42, 0.36, 0, 0, -Math.PI / 2);
+        addPart(armRPivot, coneGeo, hornMat, -0.36, -0.75, 1.82, 0.36, 0.42, 0.36, 0, 0, Math.PI / 2);
+      } else if (name === 'frost_giant') {
+        addPart(armRPivot, coneGeo, weaponMat, 0.14, -0.82, 1.15, 0.52, 2.15, 0.52, Math.PI * 0.42, 0, 0);
+      } else if (name === 'giant') {
+        addPart(armRPivot, cylGeo, trimMat, 0.14, -0.88, 0.95, 0.12, 2.65, 0.12, Math.PI * 0.40, 0, 0);
+        addPart(armRPivot, coneGeo, weaponMat, 0.14, -0.58, 2.12, 0.46, 0.92, 0.16, Math.PI * 0.40, 0, 0);
+      } else if (name === 'lava_giant') {
+        addPart(armRPivot, cylGeo, armorMat, 0.14, -0.92, 0.82, 0.16, 1.95, 0.16, Math.PI * 0.42, 0, 0);
+        addPart(armRPivot, new THREE.DodecahedronGeometry(0.55, 0), weaponMat, 0.14, -0.72, 1.72, 1, 1, 1);
+      } else {
+        // overlord void greatsword
+        addPart(armRPivot, cylGeo, trimMat, 0.14, -0.96, 0.58, 0.14, 1.1, 0.14, Math.PI * 0.42, 0, 0);
+        addPart(armRPivot, boxGeo, trimMat, 0.14, -0.88, 1.02, 0.84, 0.18, 0.20, 0, 0, 0);
+        addPart(armRPivot, boxGeo, weaponMat, 0.14, -0.66, 2.02, 0.30, 0.12, 1.95, -0.18, 0, 0);
+        addPart(armRPivot, coneGeo, accentMat, 0.14, -0.46, 3.05, 0.32, 0.48, 0.14, Math.PI * 0.42, 0, 0);
+      }
+    }
+
+    addGroundShadow(group, width * 0.36, width * 0.24, 0.30);
+
+    let lastHex = 0xffffff;
+    const body = {
+      material: {
+        color: {
+          setHex(hex) {
+            if (hex === lastHex) return;
+            lastHex = hex;
+            const isNormal = hex === 0xffffff;
+            const isFlash = hex === 0xffc6a1;
+            const isFreeze = hex === 0x9beeff;
+            cTintTmp.setHex(hex);
+            for (const rec of tintRecords) {
+              if (isNormal) {
+                rec.mat.color.setHex(rec.baseColor);
+                if (rec.mat.emissive) rec.mat.emissive.setHex(rec.baseEmissive);
+              } else {
+                cBaseTmp.setHex(rec.baseColor);
+                rec.mat.color.copy(cBaseTmp).lerp(cTintTmp, isFlash ? 0.58 : (isFreeze ? 0.68 : 0.5));
+                if (rec.mat.emissive) {
+                  rec.mat.emissive.setHex(isFlash ? 0x7c2d12 : (isFreeze ? 0x0e7490 : hex));
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    function pose(_camera, phase, strength) {
+      const amp = Math.max(0, Math.min(1.2, strength || 0));
+      const swing = Math.sin(phase) * amp;
+      const bounce = Math.abs(Math.sin(phase)) * amp;
+      if (name === 'princess') {
+        rig.position.y = bounce * 0.12;
+        legLPivot.rotation.x = swing * 0.38;
+        legRPivot.rotation.x = -swing * 0.38;
+        armLPivot.rotation.x = -swing * 0.35;
+        armRPivot.rotation.x = -0.35 + Math.sin(phase * 1.4) * amp * 0.55;
+        armRPivot.rotation.z = 0.25 + Math.cos(phase) * amp * 0.22;
+        torso.rotation.y = Math.sin(phase * 0.5) * amp * 0.14;
+        head.rotation.z = Math.sin(phase) * amp * 0.08;
+      } else {
+        rig.position.y = bounce * 0.16;
+        legLPivot.rotation.x = swing * 0.52;
+        legRPivot.rotation.x = -swing * 0.52;
+        armLPivot.rotation.x = -swing * 0.44;
+        armRPivot.rotation.x = swing * 0.48 - 0.15 * amp;
+        torso.rotation.y = Math.cos(phase) * amp * 0.11;
+        torso.rotation.z = Math.sin(phase) * amp * 0.045;
+        if (wingLPivot && wingRPivot) {
+          const flap = 0.24 + Math.sin(phase * 1.2) * amp * 0.38;
+          wingLPivot.rotation.y = -flap;
+          wingRPivot.rotation.y = flap;
+        }
+      }
+    }
+
     return { group, body, pose };
   }
 
@@ -644,8 +1029,71 @@ const armyArt = (() => {
   }
 
   function army(scene, name, capacity, width, height) {
-    const units = new THREE.InstancedMesh(new THREE.PlaneGeometry(width, height),
-      new THREE.MeshBasicMaterial({ map: texture(name), alphaTest: .42, side: THREE.DoubleSide }), capacity);
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const sph = new THREE.SphereGeometry(0.5, 8, 6);
+    const cyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+    const cone = new THREE.ConeGeometry(0.5, 1, 7);
+    const isArcher = name === 'archer';
+    const isShield = name === 'shield_raider';
+    const parts = [];
+
+    if (isArcher) {
+      // Blue Kingdom Archer facing -z toward fortress
+      parts.push(
+        { geo: box, color: 0x1e3a8a, x: -0.15, y: 0.20, z: 0, sx: 0.16, sy: 0.40, sz: 0.22 },
+        { geo: box, color: 0x1e3a8a, x: 0.15, y: 0.20, z: 0, sx: 0.16, sy: 0.40, sz: 0.22 },
+        { geo: cyl, color: 0x2563eb, x: 0, y: 0.66, z: 0, sx: 0.56, sy: 0.54, sz: 0.42 },
+        { geo: box, color: 0xfbbf24, x: 0, y: 0.46, z: 0, sx: 0.58, sy: 0.10, sz: 0.44 },
+        { geo: box, color: 0x38bdf8, x: 0, y: 0.62, z: 0.24, sx: 0.44, sy: 0.60, sz: 0.08, rx: 0.14 },
+        { geo: sph, color: 0xfde68a, x: 0, y: 1.12, z: 0, sx: 0.44, sy: 0.44, sz: 0.44 },
+        { geo: sph, color: 0x93c5fd, x: 0, y: 1.24, z: 0.02, sx: 0.50, sy: 0.34, sz: 0.50 },
+        { geo: cone, color: 0xfef08a, x: 0, y: 1.48, z: 0.06, sx: 0.16, sy: 0.26, sz: 0.26, rx: -0.25 },
+        { geo: box, color: 0xd97706, x: 0.28, y: 0.72, z: -0.30, sx: 0.08, sy: 0.68, sz: 0.14 },
+        { geo: box, color: 0x67e8f9, x: 0.24, y: 0.72, z: -0.38, sx: 0.06, sy: 0.06, sz: 0.42 }
+      );
+    } else if (isShield) {
+      // Heavy Shield Raider facing +z toward player
+      parts.push(
+        { geo: box, color: 0x1f2937, x: -0.18, y: 0.22, z: 0, sx: 0.20, sy: 0.44, sz: 0.24 },
+        { geo: box, color: 0x1f2937, x: 0.18, y: 0.22, z: 0, sx: 0.20, sy: 0.44, sz: 0.24 },
+        { geo: cyl, color: 0x991b1b, x: 0, y: 0.72, z: 0, sx: 0.68, sy: 0.58, sz: 0.48 },
+        { geo: box, color: 0x64748b, x: -0.34, y: 0.88, z: 0, sx: 0.24, sy: 0.24, sz: 0.30 },
+        { geo: box, color: 0x64748b, x: 0.34, y: 0.88, z: 0, sx: 0.24, sy: 0.24, sz: 0.30 },
+        { geo: sph, color: 0x475569, x: 0, y: 1.24, z: 0, sx: 0.52, sy: 0.50, sz: 0.50 },
+        { geo: box, color: 0xfde047, x: 0, y: 1.20, z: 0.24, sx: 0.28, sy: 0.08, sz: 0.06 },
+        { geo: cone, color: 0xfef3c7, x: -0.22, y: 1.50, z: 0.02, sx: 0.14, sy: 0.30, sz: 0.14, rz: 0.45 },
+        { geo: cone, color: 0xfef3c7, x: 0.22, y: 1.50, z: 0.02, sx: 0.14, sy: 0.30, sz: 0.14, rz: -0.45 },
+        // Large front tower shield (+z)
+        { geo: box, color: 0x1e293b, x: -0.14, y: 0.72, z: 0.36, sx: 0.72, sy: 0.94, sz: 0.12 },
+        { geo: box, color: 0x93c5fd, x: -0.14, y: 0.72, z: 0.38, sx: 0.78, sy: 0.12, sz: 0.10 },
+        { geo: sph, color: 0xf59e0b, x: -0.14, y: 0.72, z: 0.44, sx: 0.24, sy: 0.24, sz: 0.12 },
+        // Heavy mace/axe on right
+        { geo: cyl, color: 0x9ca3af, x: 0.40, y: 0.82, z: 0.24, sx: 0.08, sy: 0.72, sz: 0.08, rx: 0.4 }
+      );
+    } else {
+      // Red Horde Raider facing +z toward player
+      parts.push(
+        { geo: box, color: 0x374151, x: -0.14, y: 0.19, z: 0, sx: 0.17, sy: 0.38, sz: 0.22 },
+        { geo: box, color: 0x374151, x: 0.14, y: 0.19, z: 0, sx: 0.17, sy: 0.38, sz: 0.22 },
+        { geo: cyl, color: 0xdc2626, x: 0, y: 0.64, z: 0, sx: 0.56, sy: 0.52, sz: 0.42 },
+        { geo: sph, color: 0x4b5563, x: 0, y: 1.10, z: 0, sx: 0.46, sy: 0.46, sz: 0.46 },
+        { geo: box, color: 0xfef08a, x: 0, y: 1.07, z: 0.22, sx: 0.26, sy: 0.07, sz: 0.06 },
+        { geo: cone, color: 0xfef3c7, x: -0.20, y: 1.36, z: 0, sx: 0.12, sy: 0.26, sz: 0.12, rz: 0.42 },
+        { geo: cone, color: 0xfef3c7, x: 0.20, y: 1.36, z: 0, sx: 0.12, sy: 0.26, sz: 0.12, rz: -0.42 },
+        { geo: cyl, color: 0x78350f, x: 0.34, y: 0.72, z: 0.22, sx: 0.07, sy: 0.66, sz: 0.07, rx: 0.45 },
+        { geo: box, color: 0xcbd5e1, x: 0.34, y: 0.90, z: 0.38, sx: 0.08, sy: 0.26, sz: 0.26 }
+      );
+    }
+
+    const geom = mergeColoredParts(parts);
+    geom.scale(width * 0.98, height / 1.54, width * 0.98);
+    box.dispose(); sph.dispose(); cyl.dispose(); cone.dispose();
+
+    const units = new THREE.InstancedMesh(
+      geom,
+      new THREE.MeshLambertMaterial({ vertexColors: true, color: 0xffffff }),
+      capacity
+    );
     const shadows = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 12),
       new THREE.MeshBasicMaterial({ color: 0x503f36, transparent: true, opacity: .21, depthWrite: false }), capacity);
     for (const m of [units, shadows]) {
@@ -653,14 +1101,14 @@ const armyArt = (() => {
     }
     return { units, shadows, width, height };
   }
-  function soldier(camera, a, i, x, z, bob) {
+  function soldier(_camera, a, i, x, z, bob) {
     marker.position.set(x, .018, z);
     marker.rotation.set(-Math.PI / 2, 0, 0); marker.scale.set(a.width * .41, a.width * .26, 1);
     marker.updateMatrix(); a.shadows.setMatrixAt(i, marker.matrix);
-    marker.quaternion.copy(camera.quaternion);
-    marker.rotateZ(Math.sin(i * 1.9 + bob * 24) * bob * .4);
+    const sway = Math.sin(i * 1.9 + bob * 24);
+    marker.rotation.set(bob * 1.15, sway * 0.09, sway * bob * 0.72);
     marker.scale.set(1, 1, 1);
-    marker.position.set(x, a.height * .40 + bob, z);
+    marker.position.set(x, bob, z);
     marker.updateMatrix(); a.units.setMatrixAt(i, marker.matrix);
   }
   function flush(a, n) {

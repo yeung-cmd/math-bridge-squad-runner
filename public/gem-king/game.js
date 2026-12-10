@@ -434,6 +434,7 @@ export class MathGemGame {
     this.swapAnim = null;
     this.popAnim = null;
     this.flipAnim = 0;
+    this.dropAnim = { t: 0, dur: 0.62 };
     this.dragState = null;
 
     this.elapsed = 0;
@@ -496,8 +497,11 @@ export class MathGemGame {
     const def = { ...GAME_CONFIG.DEFAULT_SETTINGS };
     try {
       const raw = localStorage.getItem(GAME_CONFIG.STORAGE_KEY);
-      if (raw) return { ...def, ...JSON.parse(raw) };
+      if (raw) Object.assign(def, JSON.parse(raw));
     } catch (_) {}
+    if (typeof window !== 'undefined' && window.MathParkProfile?.isMuted()) {
+      def.sound = false;
+    }
     return def;
   }
 
@@ -558,6 +562,9 @@ export class MathGemGame {
         else if (val === 'true') val = true;
         else if (val === 'false') val = false;
         this.settings[key] = val;
+        if (key === 'sound' && typeof window !== 'undefined') {
+          window.MathParkProfile?.setMuted(!val);
+        }
         this._saveSettings();
         syncButtons();
         if (key === 'level') {
@@ -691,6 +698,7 @@ export class MathGemGame {
     this.swapAnim = null;
     this.popAnim = null;
     this.flipAnim = 0;
+    this.dropAnim = { t: 0, dur: 0.62 };
     this.dragState = null;
     this.crownPopTimer = 0;
     this.kingReliefTimer = 0;
@@ -1137,16 +1145,17 @@ export class MathGemGame {
     SoundFX.pickaxe();
     this._addSkillCharge(expanded.size >= 4 ? 28 : 18);
 
-    if (this.comboCount >= 3) {
+    if (this.comboCount >= 2 || specialTriggered) {
+      this.kingReliefTimer = Math.max(this.kingReliefTimer, 1.3);
       this.scene3d.miner3D.triggerCheer();
+    }
+    if (this.comboCount >= 3) {
       this.scene3d.triggerComboBolt();
       this.vineRecoil = 1.0;
-      this.kingReliefTimer = 1.2;
       this.wallShift = Math.max(0, this.wallShift - 14);
     }
-    if (this.settings.funBoosters && this.comboCount >= 2) {
-      const words = ['好！', '真棒！', '太厲害了！', '神速連擊！'];
-      this._showToast(words[Math.min(this.comboCount - 2, words.length - 1)]);
+    if (this.comboCount >= 2) {
+      this._showToast(`🔥 連擊 ×${this.comboCount}！威力大增！`);
     }
 
     if (crackedIce.length > 0) {
@@ -1370,6 +1379,7 @@ export class MathGemGame {
       }
     }
     this.flipAnim = 0.45;
+    this.dropAnim = { t: 0, dur: 0.62 };
     this.deadlockTimer = 0;
     this.hint = null;
     this.selected = null;
@@ -1433,6 +1443,14 @@ export class MathGemGame {
     } else {
       SoundFX.lose();
       this.crownPopTimer = 0;
+    }
+    const totalGemStars = [1, 2, 3, 4].reduce((s, lv) => s + (this.progress.starsByLevel[lv] || 0), 0);
+    if (typeof window !== 'undefined') {
+      window.MathParkProfile?.recordResult('gem', {
+        stars: totalGemStars,
+        won: !!won,
+        streak: this.maxCombo || 0
+      });
     }
 
     setTimeout(() => {
@@ -1525,7 +1543,7 @@ export class MathGemGame {
         const done = this.swapAnim;
         this.swapAnim = null;
         if (done.valid) this._resolveMatch(done);
-        else SoundFX.invalid();
+        else SoundFX.wrong();
       }
     }
 
@@ -1535,6 +1553,10 @@ export class MathGemGame {
     }
 
     if (this.flipAnim > 0) this.flipAnim = Math.max(0, this.flipAnim - dt);
+    if (this.dropAnim) {
+      this.dropAnim.t += dt;
+      if (this.dropAnim.t >= this.dropAnim.dur) this.dropAnim = null;
+    }
 
     for (const p of this.shardPool) {
       if (!p.active) continue;
@@ -1726,6 +1748,27 @@ export class MathGemGame {
     let y = bi.topY + (r + 0.5) * bi.cellH;
     let alpha = 1;
     let scale = 1;
+    let sxMul = 1;
+    let syMul = 1;
+
+    if (this.dropAnim) {
+      const delay = Math.min(0.28, c * 0.028 + (bi.rows - 1 - r) * 0.016);
+      const span = Math.max(0.18, this.dropAnim.dur - delay);
+      const u = Math.max(0, Math.min(1, (this.dropAnim.t - delay) / span));
+      if (u < 0.68) {
+        const p = u / 0.68;
+        const dropDist = bi.cellH * (1.8 + (bi.rows - r) * 0.12);
+        y -= (1 - p * p) * dropDist;
+        sxMul *= 0.92 + p * 0.08;
+        syMul *= 1.12 - p * 0.12;
+      } else {
+        const b = (u - 0.68) / 0.32;
+        const squash = Math.sin(b * Math.PI) * (1 - b * 0.45) * 0.24;
+        sxMul *= 1 + squash;
+        syMul *= Math.max(0.7, 1 - squash * 0.85);
+        y += Math.max(0, squash) * 14;
+      }
+    }
 
     if (this.dragState && this.dragState.r === r && this.dragState.c === c) {
       const dx = Math.max(-bi.cellW * 0.45, Math.min(bi.cellW * 0.45, this.dragState.curX - this.dragState.startX));
@@ -1755,7 +1798,7 @@ export class MathGemGame {
         alpha = Math.max(0, 1 - p * 1.1);
       }
     }
-    return { x, y, scale, alpha };
+    return { x, y, scale, scaleX: scale * sxMul, scaleY: scale * syMul, alpha };
   }
 
   _loop(now) {
