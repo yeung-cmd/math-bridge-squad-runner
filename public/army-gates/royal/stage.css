@@ -1,0 +1,32 @@
+body{background:#07172c}
+#vista,#c{width:min(100vw,160vh);height:min(100vh,88vw);inset:0;margin:auto;position:fixed}
+#vista{overflow:hidden;background:#09244a;pointer-events:none}
+#vista img{position:absolute;width:100%;height:100%;inset:0}
+#vista img+img{opacity:0}
+#c{touch-action:none}
+.preview #vista{width:100vw;height:100vh}
+.preview #vista img{object-fit:cover}
+.preview #c{visibility:hidden}
+#menu .panel,#storyOverlay .panel,#endMenu .panel,#pauseMenu .panel{background:linear-gradient(#fffdf3,#fff0d2);border:3px solid #efbf60;box-shadow:0 5px 0 #ad7529,0 14px 40px #0716376b}
+#menu h1,.story-title{color:#103161;text-shadow:0 2px 0 white}
+#menu .game-slot-badge,#pauseBtn,#score,#missionFlag,#siegeBar,#escortCard{background:linear-gradient(#193f75,#071935);color:#fff3ce;border:2px solid #ffce67;box-shadow:0 3px 8px #30180959}
+#menu .opt.on{background:linear-gradient(#2361b3,#143975);border-color:#f8bc4c}
+#menu .big:not(.blue){background:linear-gradient(#ffdc65,#fa9d23);color:#422503;text-shadow:0 1px #fff6be}
+#hint{bottom:6%;font-size:clamp(13px,1.6vw,20px);padding:6px 14px;border-radius:20px;background:#081d3dda;animation:none}
+#stageBanner{top:33%;font-size:clamp(13px,1.6vw,18px);width:max-content}
+#escortCard{max-height:42vh;overflow:auto;touch-action:pan-y}
+#escortCard button{border:2px solid #ffba36}
+@media(min-width:900px) and (min-height:500px){
+ #menu:before{content:"";position:absolute;right:1vw;bottom:3%;height:85%;width:min(43vw,62vh);background:url(rose.webp) center bottom/contain no-repeat;filter:drop-shadow(0 9px 12px #45211280);pointer-events:none}
+}
+@media(max-width:740px),(max-height:530px){
+ #hint{bottom:10%;font-size:13px}
+ #missionFlag{font-size:12px}
+ #escortCard{padding:5px;font-size:14px}
+ #escortCard h2{font-size:17px}
+ #logo{font-size:18px}
+ #lvl{top:48px}
+ #siegeBar{top:6px;font-size:10px}
+}
+@media(max-aspect-ratio:1/1){#siegeBar{top:16vh}#hint{bottom:16%}}
+@media(max-height:500px){#siegeBar{top:3px;padding:2px 6px}#escortCard{left:72%;width:52%;bottom:3%;max-height:65vh}}
