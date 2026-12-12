@@ -303,7 +303,7 @@ export default function GameHub() {
               onClick={(e) => handleExternalLaunch(e, './army-gates/', '數學大軍：攻城救公主')}
               className="game-card game-card-siege"
             >
-              <div className="game-card-banner game-banner-siege">
+              <div className="game-card-banner game-banner-siege" style={{ background: "url(./army-gates/trial/castle.webp) center 25% / cover" }}>
                 <div className="game-banner-scrim game-scrim-siege" />
                 <div className="game-banner-top">
                   <span className="game-badge game-badge-siege">
@@ -312,8 +312,8 @@ export default function GameHub() {
                   <span className="card-star-pill">{gameStarsText('siege')}</span>
                 </div>
                 <div className="game-banner-visual game-banner-pair">
-                  <img src="./army-gates/art/commander.webp" alt="" className="game-banner-char-sm" />
-                  <img src="./army-gates/art/princess.webp" alt="" className="game-banner-char-sm" />
+                  <img src="./army-gates/trial/king.webp" alt="" className="game-banner-char-sm" />
+                  <img src="./army-gates/royal/rose.webp" alt="" className="game-banner-char-sm" />
                 </div>
               </div>
 
@@ -323,7 +323,7 @@ export default function GameHub() {
                   <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學大軍：攻城救公主</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  3D 騎士大軍穿過倍增城門狂招數百兵力！發射 3D 黃金大炮轟走真 3D 巨人軍團，月夜護送公主返城！
+                  比較兩道數學門，帶領藍甲騎士攻破三座城堡，再護送公主平安返城！
                 </p>
                 <div className="game-tags" aria-label="玩法亮點">
                   <span className="game-tag">真 3D 巨人與公主</span>

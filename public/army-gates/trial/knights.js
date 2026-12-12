@@ -1,7 +1,7 @@
 // One instanced mesh per joint type. The cape is a pleated surface with a stitched border.
-function createKnights(canvas) {
-  const T=THREE, scene=new T.Scene(), camera=new T.PerspectiveCamera(42,4/3,.1,75);
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
+function createKnights(canvas, battle=null) {
+  const T=THREE, scene=battle?.scene || new T.Scene(), camera=new T.PerspectiveCamera(42,4/3,.1,75);
+  const renderer=battle?.renderer || new T.WebGLRenderer({canvas,alpha:true,antialias:true});
   renderer.outputEncoding=T.sRGBEncoding;
   camera.position.set(0,4.8,10);
   camera.lookAt(0,3,0);
@@ -10,14 +10,16 @@ function createKnights(canvas) {
     const width=Math.min(budget?820:1600,Math.round(canvas.clientWidth*devicePixelRatio));
     renderer.setSize(width,Math.round(width*.75),false);
   };
+  if(!battle){
   new ResizeObserver(resize).observe(canvas); resize();
   scene.add(new T.HemisphereLight(0xfffcfa,0xffd8ad,.73));
   const sun=new T.DirectionalLight(0xffe1b2,1.12);
   sun.position.set(-5,8,3);scene.add(sun);
   const rim=new T.DirectionalLight(0xb5deff,1.2);
   rim.position.set(2,4,-5);scene.add(rim);
+  }
   const gold=0xffb51d,blue=0x0645b6,steel=0x8999b4,dark=0x1c2846;
-  const metal=new T.MeshPhongMaterial({vertexColors:true,specular:0x575757,shininess:30});
+  const metal=new T.MeshPhongMaterial({toneMapped:false,vertexColors:true,specular:0x575757,shininess:30});
   const ball=new T.SphereGeometry(1,10,7), band=new T.CylinderGeometry(1,1,1,12);
   const parts=[],simple=[],levels=[];
   const lowBall=new T.SphereGeometry(1,6,4),lowBand=new T.CylinderGeometry(1,1,1,7);
@@ -98,7 +100,7 @@ function createKnights(canvas) {
     c.fillStyle='#ffcc4c';
     c.fill(new Path2D('M0 -73 Q-49 -36 -15 7 Q-72 -54 -71 12 L-39 24 Q-49 -7 -16 19 H-38 V32 H-13 L0 59 L13 32 H38 V19 H16 Q49 -7 39 24 L71 12 Q72 -54 15 7 Q49 -36 0 -73'));
   });
-  const cape=batch(cloth,new T.MeshPhongMaterial({map:clothMap,side:T.DoubleSide,shininess:9}));
+  const cape=batch(cloth,new T.MeshPhongMaterial({toneMapped:false,map:clothMap,side:T.DoubleSide,shininess:9}));
   const shade=surface(c=>{
     const g=c.createRadialGradient(128,128,5,128,128,127);
     g.addColorStop(0,'rgba(46,22,13,.73)');g.addColorStop(1,'rgba(49,24,10,0)');
@@ -111,6 +113,7 @@ function createKnights(canvas) {
     object.position.set(x,y,z);object.rotation.set(rx,ry,rz);object.updateMatrix();
     local.multiplyMatrices(parent,object.matrix);mesh.setMatrixAt(index,local);
   }
+  const battleScale=new T.Vector3(1.48,1.48,1.48);
   const guardScale=new T.Vector3(1.4,1.4,1.4),fullScale=new T.Vector3(.91,.91,.91),smallScale=new T.Vector3(.73,.73,.73);
   const red=new T.Color(3,.08,.05),white=new T.Color(1,1,1);
   function draw(time,total,move,charge,guards){
@@ -120,15 +123,21 @@ function createKnights(canvas) {
     for(let i=0;i<n+guards;i++){
       const guard=i>=n,j=guard?i-n:i;
       const row=Math.floor(j/colsMax),cols=Math.min(colsMax,n-row*colsMax);
-      const x=guard?[-4.55,4.55,-2.83,2.83][j]:(j%colsMax-(cols-1)/2)*(n<=20?1.07:.79)+move+.1*Math.sin(i*41)+.19*(row%2-.5);
-      const z=guard?-42:1.25-(rows-1-row)*(n<=20?.91:.58)-.05*Math.abs(x-move)-charge*2.3+.11*Math.cos(i*23);
+      let x=guard?[-4.55,4.55,-2.83,2.83][j]:(j%colsMax-(cols-1)/2)*(n<=20?1.07:.79)+move+.1*Math.sin(i*41)+.19*(row%2-.5);
+      let z=guard?-42:1.25-(rows-1-row)*(n<=20?.91:.58)-.05*Math.abs(x-move)-charge*2.3+.11*Math.cos(i*23);
+      if(battle){
+        // Taper the formation near the edges so it stays inside the bridge.
+        x=(x-move)*1.25 + move*.74;
+        z=4.15+z*1.35;
+      }
       const phase=time*(guard?1.4:6.6)+j*2.39;
       const stride=Math.sin(phase)*(guard?.03:.48);
       const bounce=guard?0:.052*Math.abs(Math.sin(phase));
       const yaw=guard?Math.PI:Math.atan2(-x,14)*-1-move*.13;
       base.makeRotationY(yaw);
       base.scale(guard?guardScale:n<=20?fullScale:smallScale);
-      for(const mesh of [body,cape])mesh.setColorAt(i,guard?red:white);
+      if(battle)base.scale(battleScale);
+      if(!battle)for(const mesh of [body,cape])mesh.setColorAt(i,guard?red:white);
       base.setPosition(x,0,z);
       place(shadow,i,base,.22,0,.09);
       place(body,i,base,0,bounce,0,-.11,0,stride*.04);
@@ -146,7 +155,7 @@ function createKnights(canvas) {
       mesh.instanceMatrix.needsUpdate=true;
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     }
-    renderer.render(scene,camera);
+    if(!battle)renderer.render(scene,camera);
   }
   function reduceCost(){
     if(budget)return;
@@ -155,7 +164,7 @@ function createKnights(canvas) {
       mesh.geometry.dispose();
       mesh.geometry=geometry;
     }
-    resize();
+    if(!battle)resize();
   }
   return {draw,renderer,reduceCost};
 }

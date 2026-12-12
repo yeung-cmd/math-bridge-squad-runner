@@ -69,8 +69,10 @@
     #menu .panel{width:min(600px,50vw);border:3px solid #ffdc92;box-shadow:0 6px 0 #93642e,0 18px 48px #06153080}
   }
 </style>
+<link rel="stylesheet" href="./royal/stage.css?v=1">
 </head>
 <body>
+<div id="vista" aria-hidden="true"><img src="./trial/castle.webp" alt=""><img alt=""></div>
 <canvas id="c"></canvas>
 <div id="cannonVignette" aria-hidden="true"></div>
 <div id="cannonFlash" aria-hidden="true"></div>
@@ -151,7 +153,7 @@
     <div class="story-cast">
       <img src="./art/commander.webp" alt="藍甲指揮官">
       <span class="story-vs">營救</span>
-      <img src="./art/princess.webp" alt="王國公主">
+      <img src="./royal/rose.webp" alt="王國公主">
     </div>
     <p class="story-text">公主被困在城堡最深處！請先打敗守在外圍的<strong>赤角巨魔</strong>，接著連破中城<strong>寒冰與聖翼雙巨人</strong>、內城<strong>熔岩／聖翼／暗夜巨王三巨頭</strong>，救出公主後，再循夜路護送佢返城！</p>
     <p class="story-tip">攻城秘訣：多選令軍隊最多的數學門升級武器；中城擊碎「冰凍水晶」凍住雙巨人，內城左右閃避「熔岩滾球」，再用「答題大炮」擊破暗夜巨王紫罩！</p>
@@ -175,7 +177,7 @@
     <div id="endCast" hidden>
       <img src="./art/commander.webp" alt="藍甲指揮官">
       <span style="font-size:26px">👑</span>
-      <img src="./art/princess.webp" alt="王國公主">
+      <img src="./royal/rose.webp" alt="王國公主">
     </div>
     <p id="missionReview"></p><div id="endMedal" hidden></div>
     <div class="stat">
@@ -195,7 +197,10 @@
 
 <script src="../vendor/three-r128.min.js"></script>
 <script src="../shared/park-profile.js?v=4"></script>
-<script src="./escort.js?v=3"></script>
+<script src="./escort.js?v=4"></script>
+<script src="../vendor/BufferGeometryUtils-r128.js"></script>
+<script src="./trial/knights.js?v=2"></script>
+<script src="./royal/stage.js?v=1"></script>
 <script src="./art.js?v=6"></script>
 <script src="./cannon.js?v=6"></script>
 <script>
@@ -332,7 +337,7 @@ function playBlessingChime(){
 // ---------------- Three.js 場景與 3D 角色預建 ----------------
 const canvas = document.getElementById('c');
 let renderer;
-try { renderer = new THREE.WebGLRenderer({canvas, antialias:true}); }
+try { renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true}); }
 catch {
   const message = document.createElement('p');
   message.setAttribute('role','alert');
@@ -344,23 +349,18 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=.85;
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9ec7c7);
-scene.fog = new THREE.Fog(0x9ec7c7, 62, 152);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 320);
-const HOME_CAM_POS = new THREE.Vector3(0, 23, 20);
-const HOME_CAM_LOOK = new THREE.Vector3(0, 0, -10.5);
+const HOME_CAM_POS = new THREE.Vector3(0, 10, 18);
+const HOME_CAM_LOOK = new THREE.Vector3(0, 0, -8.6);
 const lookTmp = new THREE.Vector3();
 camera.position.copy(HOME_CAM_POS);
 camera.lookAt(HOME_CAM_LOOK);
 function resize(){
-  const w=innerWidth, h=innerHeight;
+  const w=canvas.clientWidth, h=canvas.clientHeight;
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
-  const f = 2*Math.atan(0.335/camera.aspect)*180/Math.PI;
-  camera.fov = Math.max(46, Math.min(78, f));
+  camera.fov=46;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -368,12 +368,6 @@ addEventListener('resize', resize); resize();
 const hemi = new THREE.HemisphereLight(0xffffff, 0x6a5a48, 0.82); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 0.78); sun.position.set(-23, 34, 1);
 sun.target.position.set(0,0,-12);
-sun.castShadow=true;
-Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:88});
-sun.shadow.camera.updateProjectionMatrix();
-sun.shadow.mapSize.set(1024,1024);
-sun.shadow.normalBias=.045;
-sun.shadow.bias=-.00035;
 scene.add(sun,sun.target);
 const rimLight=new THREE.DirectionalLight(0x91cfff,.38);
 rimLight.position.set(5,8,-14);
@@ -382,16 +376,14 @@ scene.add(rimLight);
 const L = { X:-6.4, C:0, RX:6.4, SIDE_W:4.4, CEN_W:6.8, EXIT:-4, SQUAD_Z:4.2 };
 const lam = c => new THREE.MeshLambertMaterial({color:c});
 const cannon = createQuizCannon(scene,camera);
-const landscape = armyArt.landscape(scene,L,{hemi,sun});
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-
-// 預先建立所有 3D 巨人與公主模型
-const warlordFig = armyArt.marchingFigure('warlord', 5.8, 6.4);
-const frostFig   = armyArt.marchingFigure('frost_giant', 6.0, 6.6);
-const wingFig    = armyArt.marchingFigure('giant', 5.9, 6.5);
-const lavaFig    = armyArt.marchingFigure('lava_giant', 6.1, 6.7);
-const overlordFig= armyArt.marchingFigure('overlord', 6.5, 7.2);
-const princessFig= armyArt.marchingFigure('princess', 3.6, 4.4);
+const stageArt=royalStage(scene);
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const warlordFig=stageArt.figure('trial/king.webp',4.6,6.9);
+const frostFig=stageArt.figure('art/frost_giant.webp',5.3,5.7);
+const wingFig=stageArt.figure('art/giant.webp',5.3,5.7);
+const lavaFig=stageArt.figure('art/lava_giant.webp',4.7,5.3);
+const overlordFig=stageArt.figure('art/overlord.webp',5.2,6.3);
+const princessFig=stageArt.figure('royal/rose.webp',3.6,5.4);
 
 // 預先建立第二、三層專屬技能與祝福 3D 物件（零執行期配置）
 const iceWallGrp = armyArt.iceWall();
@@ -418,7 +410,7 @@ const STAGES = [
     ]
   },
   {
-    name: '第二埲牆・烈焰甕城',
+    name: '第二道城牆・烈焰甕城',
     shieldRate: 0.25,
     hordeMul: 1.0,
     giants: [
@@ -472,7 +464,7 @@ blessingLbl.position.set(0, 3.35, 0); blessingGrp.add(blessingLbl);
 
 // ---------------- 士兵（InstancedMesh） ----------------
 const dummy=new THREE.Object3D();
-const blueArmy=armyArt.army(scene,'archer',160,1.02,1.54);
+const knights=createKnights(canvas,{scene,renderer});
 const redArmy=armyArt.army(scene,'raider',ENEMY_LIMIT,1.06,1.49);
 const shieldArmy=armyArt.army(scene,'shield_raider',120,1.28,1.68);
 
@@ -503,6 +495,7 @@ let bannerTimer=null;
 function showBanner(text, ms=2400){
   const el=document.getElementById('stageBanner');
   if(!el) return;
+  el.style.top=G?.stagePhase==='rescue'?'69%':'';
   el.textContent=text;
   el.classList.add('show');
   clearTimeout(bannerTimer);
@@ -570,18 +563,10 @@ function genGate(other){
   return options[R(0,options.length-1)];
 }
 const GATE_COL = { '+':[0x2f8cf0,0x6db8ff,'#103f86'], 'g':[0x8a4fe0,0xc4a0ff,'#3d1680'], '−':[0xe0413a,0xff8a80,'#7a0f0a'], '×':[0x8a4fe0,0xc4a0ff,'#3d1680'] };
-function makeGateMesh(g){
-  const [c1,c2,st]=GATE_COL[g.label ? 'g' : g.op];
-  const grp=new THREE.Group();
-  const post=(x)=>{ const p=new THREE.Mesh(new THREE.BoxGeometry(0.35,3.2,0.35), lam(0x6b6f78)); p.position.set(x,1.6,0); grp.add(p); };
-  post(-1.95); post(1.95); armyArt.gateTrim(grp);
-  const panel=new THREE.Mesh(new THREE.BoxGeometry(3.6,2.2,0.25), new THREE.MeshLambertMaterial({color:c1, transparent:true, opacity:0.85}));
-  panel.position.y=1.9; grp.add(panel);
-  const rim=new THREE.Mesh(new THREE.BoxGeometry(3.9,0.3,0.4), lam(c2)); rim.position.y=3.1; grp.add(rim);
-  const lab=textSprite(gText(g),{size:120,h:g.label?1.6:1.9,stroke:st}); lab.position.set(0,2.1,0.4); grp.add(lab);
-  const barBg=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.22,0.1), new THREE.MeshBasicMaterial({color:0x222222})); barBg.position.set(0,0.55,0.3); grp.add(barBg);
-  const bar=new THREE.Mesh(new THREE.BoxGeometry(3.4,0.22,0.12), new THREE.MeshBasicMaterial({color:0xffd23f})); bar.position.set(0,0.55,0.32); grp.add(bar);
-  return {grp,panel,bar,lab};
+function makeGateMesh(g,side){
+  const lab=textSprite(gText(g),{size:128,h:2.65,stroke:'#061a45'});
+  lab.material.toneMapped=false;
+  return stageArt.gate(side,lab);
 }
 
 // ---------------- 遊戲狀態與三層攻堅流程 ----------------
@@ -590,7 +575,11 @@ let G=null, running=false, paused=false;
 const SIDES={L:{x:-6.4}, R:{x:6.4}};
 const GATE_Z = -4.2;
 
-function clearGate(side){ const s=G.gates[side]; if(s.mesh){ scene.remove(s.mesh.grp); s.mesh=null; } s.g=null; }
+function clearGate(side){ const s=G.gates[side]; if(s.mesh){ scene.remove(s.mesh.grp);
+  s.mesh.bar.material.dispose();
+  const label=s.mesh.lab;
+  dirtyLabels.delete(label);label.material.map.dispose();label.material.dispose();
+  s.mesh=null; } s.g=null; }
 function clearWorldActors(){
   if (!G) return;
   clearGate('L'); clearGate('R');
@@ -719,8 +708,7 @@ function startStageCombat(stageIdx){
 
   const st = STAGES[stageIdx];
   const S = G.S;
-  landscape.setScroll(stageIdx * landscape.WALL_SPACING);
-  landscape.blendStageTheme(stageIdx + 1, stageIdx + 1, 1);
+  stageArt.display(stageIdx);
   camera.position.copy(HOME_CAM_POS);
   camera.lookAt(HOME_CAM_LOOK);
 
@@ -756,7 +744,7 @@ function startStageCombat(stageIdx){
 
   document.getElementById('lvlName').textContent = st.name;
   updateHud();
-  if (stageIdx === 1) showBanner('第二埲牆：寒冰與聖翼雙巨人前後逼近！', 2500);
+  if (stageIdx === 1) showBanner('第二道城牆：寒冰與聖翼雙巨人前後逼近！', 2500);
   if (stageIdx === 2) showBanner('最終內城：三巨頭列陣守門！', 2600);
 }
 
@@ -772,7 +760,7 @@ function newGame(startStage = 0){
     scene.remove(G.armyLabel);
     floats.forEach(f=>scene.remove(f.sp)); floats.length=0;
   }
-  landscape.reset();
+  stageArt.display(0);
   const S=SPEEDS[cfg.speed];
   const startArmy = cfg.range * 2;
   G={
@@ -788,7 +776,7 @@ function newGame(startStage = 0){
     blessing:{active:false, x:0, z:-28, hp:24},
     gates:{ L:{g:null,mesh:null,age:0,wait:0.8, born:0}, R:{g:null,mesh:null,age:0,wait:0.3, born:0} }
   };
-  G.armyLabel=textSprite(String(startArmy),{size:110,h:1.6,minChars:4}); scene.add(G.armyLabel);
+  G.armyLabel=textSprite(String(startArmy),{size:110,h:1.65,minChars:4,stroke:'#051838'}); scene.add(G.armyLabel);
   for(let i=0;i<160;i++) G.slots.push({x:0,z:L.SQUAD_Z});
   startStageCombat(startStage);
 }
@@ -796,7 +784,7 @@ function newGame(startStage = 0){
 function spawnGate(side){
   const other = G.gates[side==='L'?'R':'L'].g;
   const g=genGate(other);
-  const m=makeGateMesh(g);
+  const m=makeGateMesh(g,side);
   m.grp.position.set(SIDES[side].x, 0.6, GATE_Z-14); scene.add(m.grp);
   Object.assign(G.gates[side], {g, mesh:m, age:0, z:GATE_Z-14, born:G.t});
 }
@@ -953,7 +941,7 @@ function beginAdvance(){
   }
   G.enemies.length = 0;
 
-  landscape.openWall(G.stageIdx);
+
   playWallBreach();
   showBanner(G.stageIdx===0 ? '攻破外城牆！全軍推進中城甕城！' : '攻破中城牆！殺入內城拯救公主！', 2500);
 
@@ -965,8 +953,6 @@ function beginAdvance(){
   }
   G.stagePhase = 'advance';
   G.phaseT = 0;
-  G.advanceFromZ = G.stageIdx * landscape.WALL_SPACING;
-  G.advanceToZ = (G.stageIdx + 1) * landscape.WALL_SPACING;
   updateSiegeBar();
 }
 
@@ -975,9 +961,7 @@ function stepAdvance(dt){
   const dur = 2.5;
   const p = Math.min(1, G.phaseT / dur);
   const ease = p * p * (3 - 2 * p);
-  landscape.setScroll(G.advanceFromZ + (G.advanceToZ - G.advanceFromZ) * ease);
-  landscape.blendStageTheme(G.stageIdx + 1, G.stageIdx + 2, ease);
-
+  stageArt.display(G.stageIdx,ease);
   G.tx = 0; G.sx += (0 - G.sx) * Math.min(1, dt * 8);
   const shown = Math.min(G.army, 160);
   for(let i=0;i<shown;i++){
@@ -987,8 +971,8 @@ function stepAdvance(dt){
   }
   if (!reducedMotion.matches){
     const swoop = Math.sin(p * Math.PI);
-    camera.position.set(0, HOME_CAM_POS.y - 5.5 * swoop, HOME_CAM_POS.z - 4.5 * swoop);
-    lookTmp.set(0, 1.5 * swoop, HOME_CAM_LOOK.z - 4 * swoop);
+    camera.position.set(0, HOME_CAM_POS.y - 1.2 * swoop, HOME_CAM_POS.z - 1.8 * swoop);
+    lookTmp.set(0, 0, HOME_CAM_LOOK.z - 1 * swoop);
     camera.lookAt(lookTmp);
   }
   if (p >= 1) startStageCombat(G.stageIdx + 1);
@@ -1004,7 +988,7 @@ function beginRescue(){
   }
   G.enemies.length = 0;
 
-  landscape.openWall(2);
+
   if (princessFig.group.parent) princessFig.group.parent.remove(princessFig.group);
   princessFig.group.position.set(0, 0, -33);
   princessFig.group.rotation.y = 0;
@@ -1024,16 +1008,16 @@ function stepRescue(dt){
   const dur = 3.4;
   const p = Math.min(1, G.phaseT / dur);
   const ease = p * p * (3 - 2 * p);
-  landscape.blendStageTheme(3, 4, ease);
+  stageArt.display(2,ease);
 
   const pz = -33 + 17.5 * ease;
   princessFig.group.position.set(0, 0, pz);
-  princessFig.pose(camera, G.phaseT * 7, reducedMotion.matches ? 0 : 0.85);
+
 
   if (p > 0.54 && !G.princessSpoke){
     G.princessSpoke = true;
-    floatText('謝謝你們救出我！', 0, 4.4, -16, {size:96,h:1.4,color:'#fff3b0',stroke:'#8a4400',life:2.3,vy:0.8});
-    burst(0, 3.2, -16, 0xffe066, 48, 8);
+    showBanner('謝謝你們救出我！', 1450);
+    for(const side of [-1,1]) burst(side*4.8, 3.2, -16, 0xffe066, 24, 4);
   }
 
   G.tx = 0; G.sx += (0 - G.sx) * Math.min(1, dt * 8);
@@ -1063,7 +1047,7 @@ function stepRescue(dt){
 // ---------------- 操控 ----------------
 const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), hit=new THREE.Vector3();
 let dragging=false, dragStartX=0, dragStartTx=0;
-function setRay(cx,cy){ ndc.set(cx/innerWidth*2-1, -(cy/innerHeight)*2+1); ray.setFromCamera(ndc,camera); }
+function setRay(cx,cy){ const r=canvas.getBoundingClientRect(); ndc.set((cx-r.left)/r.width*2-1, 1-(cy-r.top)/r.height*2); ray.setFromCamera(ndc,camera); }
 function worldXAt(cx,cy){ setRay(cx,cy); return ray.ray.intersectPlane(plane,hit) ? hit.x : 0; }
 canvas.addEventListener('pointerdown',e=>{
   if(!G || !running || paused || quiz || G.stagePhase!=='combat') return;
@@ -1361,10 +1345,7 @@ function render(dt){
     const shown=Math.min(G.army,160);
     const marchMul = G.stagePhase==='combat' ? 1 : 1.75;
     const isFrozen = G.freezeT > 0;
-    for(let i=0;i<shown;i++){ const s=G.slots[i]; const bob=Math.abs(Math.sin(G.t*9*marchMul+i))*0.06;
-      armyArt.soldier(camera,blueArmy,i,s.x,s.z,bob); }
-    armyArt.flush(blueArmy,shown);
-
+    knights.draw(reducedMotion.matches?0:G.t*marchMul,shown,G.sx,0,0);
     let nr=0, ns=0;
     for(let i=0;i<G.enemies.length;i++){
       const e=G.enemies[i];
@@ -1395,15 +1376,18 @@ function render(dt){
     for (let gi=0; gi<G.giants.length; gi++){
       const g=G.giants[gi];
       g.label.visible = showBattleLabels;
-      g.fig.pose(camera, (g.z + 32) * 8.5, (reducedMotion.matches || isFrozen) ? 0 : 1);
+      // Separate the silhouettes without changing the combat coordinates.
+      g.fig.group.position.x=g.x*(G.giants.length>1?1.12:0);
+      g.label.position.x=g.fig.group.position.x;
+      g.label.position.y=g.fig.body.position.y*2+.5;
       g.fig.body.material.color.setHex(g.flash>0 ? 0xffc6a1 : (isFrozen ? 0x9beeff : 0xffffff));
       g.flash -= dt;
     }
 
-    landscape.animate(camera, G.t, reducedMotion.matches, dt);
+
     setSpriteText(G.armyLabel,String(G.army));
-    G.armyLabel.position.set(G.sx, 2.4+squadRadius()*0.2, L.SQUAD_Z-squadRadius()-0.5);
-    for (const side of ['L','R']){ const s=G.gates[side]; if(s.mesh) s.mesh.lab.position.y=2.1+Math.sin(G.t*5)*0.06; }
+    G.armyLabel.position.set(G.sx*.74, 3.25, 1.35);
+    for (const side of ['L','R']){ const s=G.gates[side]; if(s.mesh) s.mesh.lab.position.y=2.22; }
     updateBuffBar();
   }
   let ai=0; for (const a of arrows){ if(!a.on) continue; dummy.position.set(a.x,a.y,a.z); dummy.rotation.set(0,0,0); dummy.updateMatrix(); arrowMesh.setMatrixAt(ai++,dummy.matrix); }
@@ -1540,35 +1524,11 @@ function reviewQuiz(){
 }
 
 let last=performance.now(), fpsAcc=0, fpsFrames=0, lowFpsTime=0, dprScaled=false;
-// Use a separate lens for the title screen so pointer projection stays unchanged.
-const portrait = new THREE.PerspectiveCamera(43,1,.3,180);
-let lastPortrait = -Infinity;
-function showKingdom(now){
-  if(now-lastPortrait<50) return;
-  lastPortrait=now;
-  const t=reducedMotion.matches ? 0 : now*.001;
-  const wide=innerWidth>=900 && innerHeight>=500;
-  const shift=wide ? Math.min(600,innerWidth*.5)/2+innerWidth*.015 : 0;
-  portrait.setViewOffset(innerWidth,innerHeight,-shift,0,innerWidth,innerHeight);
-  portrait.position.set(1.65,3.25,-4);
-  portrait.lookAt(.15,2.32,-13);
-  const hero=princessFig.group;
-  scene.add(hero);
-  hero.position.set(-.38,0,-11.7);
-  hero.rotation.y=.21+Math.sin(t)*.09;
-  princessFig.pose(portrait,t*2,.32);
-  G.giants[0].label.visible=false;
-  warlordFig.pose(portrait,t*1.6,.24);
-  landscape.animate(portrait,t,reducedMotion.matches,0);
-  renderer.render(scene,portrait);
-  scene.remove(hero);
-  hero.rotation.y=0;
-}
 function loop(now){
   const actual=(now-last)/1000;
   const dt=Math.min(0.05,actual); last=now;
   if(document.body.classList.contains('preview')){
-    showKingdom(now);
+
     requestAnimationFrame(loop);
     return;
   }
@@ -1576,7 +1536,7 @@ function loop(now){
   if (fpsAcc>=0.5){
     const curFps=fpsFrames/fpsAcc;
     if (running && !paused && !dprScaled && curFps<45) lowFpsTime+=fpsAcc; else lowFpsTime=0;
-    if (lowFpsTime>=2 && !dprScaled){ dprScaled=true; sun.castShadow=false; renderer.setPixelRatio(1); resize(); }
+    if (lowFpsTime>=2 && !dprScaled){ dprScaled=true; knights.reduceCost(); renderer.setPixelRatio(1); resize(); }
     fpsAcc=0; fpsFrames=0;
   }
   if (G && running && !paused && !G.over) {
@@ -1680,7 +1640,7 @@ $('quitBtn').onclick=()=>{ clearQuiz(); $('missionFlag').hidden=true; paused=fal
 function returnToTitle(){
   document.body.classList.add('preview');
   newGame(0);
-  armyArt.flush(redArmy,0); armyArt.flush(shieldArmy,0); armyArt.flush(blueArmy,0);
+  armyArt.flush(redArmy,0); armyArt.flush(shieldArmy,0); knights.draw(0,0,0,0,0);
   arrowMesh.count=0;
   pMesh.visible=false;
 }
