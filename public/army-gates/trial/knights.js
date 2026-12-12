@@ -120,8 +120,8 @@ function createKnights(canvas, battle=null) {
     const n=Math.min(battle?160:52,total);
     const colsMax=battle ? Math.min(18,Math.max(5,Math.ceil(Math.sqrt(n*2)))) : n<=20?6:10;
     const rows=Math.ceil(n/colsMax);
-    const spacing=Math.min(1.12,12.7/colsMax);
-    if(battle)battleScale.setScalar(Math.min(1.55,spacing*1.5));
+    const spacing=Math.min(1.44,15.8/colsMax);
+    if(battle)battleScale.setScalar(Math.min(1.98,spacing*1.5));
     for(let i=0;i<n+guards;i++){
       const guard=i>=n,j=guard?i-n:i;
       const row=Math.floor(j/colsMax),cols=Math.min(colsMax,n-row*colsMax);
@@ -132,7 +132,7 @@ function createKnights(canvas, battle=null) {
         const centre=move*.74;
         const stepX=spacing*Math.min(1,(10.55-Math.abs(centre))/halfWidth);
         x=centre+(j%colsMax-(cols-1)/2)*stepX+.055*Math.sin(i*41);
-        z=2.7-charge*3.105+row*Math.min(.91,5.1/Math.max(1,rows-1))+.06*Math.cos(i*23);
+        z=2.7-charge*3.105+row*Math.min(1.17,6.12/Math.max(1,rows-1))+.06*Math.cos(i*23);
       }
       const phase=time*(guard?1.4:6.6)+j*2.39;
       const stride=Math.sin(phase)*(guard?.03:.48);

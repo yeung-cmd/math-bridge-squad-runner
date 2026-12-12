@@ -1,5 +1,5 @@
 // All parts of the causeway use the same ground coordinates as the combat simulation.
-function createCauseway(scene){
+function createCauseway(scene,extraSpan){
   const T=THREE,root=new T.Group(),loader=new T.TextureLoader();
   scene.add(root);
   const stone=new T.MeshPhongMaterial({shininess:12});
@@ -22,7 +22,7 @@ function createCauseway(scene){
   function part(shape,mat,x,y,z,w,h,d,ry=0,rx=0,rz=0){
     const id=shape.uuid+mat.uuid;
     if(!list.has(id))list.set(id,{shape,mat,items:[]});
-    temp.position.set(x,y,z);temp.rotation.set(rx,ry,rz);temp.scale.set(w,h,d);
+    temp.position.set(x,y,z-extraSpan);temp.rotation.set(rx,ry,rz);temp.scale.set(w,h,d);
     temp.updateMatrix();list.get(id).items.push(temp.matrix.clone());
   }
   function wall(x,z,w,h,d){
@@ -59,12 +59,19 @@ function createCauseway(scene){
       part(box,gold,x*s,3.25,-29.11,.85,.85,.14,0,0,.785);
       part(box,gold,x*s,5.35,-29.1,2.46,.22,.23);
     }
+    // Matching lookout towers mark the two stretches of the longer bridge.
+    for(const z of [-9,9]){
+      spire(s*14.4,z,2.45,4.5);
+      part(box,flag,s*14.4,3,z+2.47,1.48,2.42,.1);
+      part(box,gold,s*14.4,3.28,z+2.54,.64,.64,.12,0,0,.785);
+    }
     // Stone parapets with inset posts, bevelled caps, lanterns and cast shadows.
-    part(box,stone,11.55*s,-1,1,1,3.25,61);
-    part(box,stone,11.55*s,.77,1,1.28,.34,61);
-    part(box,gold,11.55*s,.99,1,.18,.06,61);
-    part(box,shade,10.78*s,.02,1,.95,.02,61);
-    for(let i=0;i<17;i++){
+    const centre=1+extraSpan/2,length=61+extraSpan;
+    part(box,stone,11.55*s,-1,centre,1,3.25,length);
+    part(box,stone,11.55*s,.77,centre,1.28,.34,length);
+    part(box,gold,11.55*s,.99,centre,.18,.06,length);
+    part(box,shade,10.78*s,.02,centre,.95,.02,length);
+    for(let i=0;i<17+Math.ceil(extraSpan/3.25);i++){
       const x=11.55*s,z=-23+i*3.25;
       part(box,stone,x,1.02,z,1.33,1.75,1.32);
       part(box,gold,x,1.77,z,1.53,.21,1.49);
@@ -97,7 +104,7 @@ function createCauseway(scene){
     const segment=new T.Mesh(box,new T.MeshBasicMaterial({color:0x0966d2,toneMapped:false}));
     segment.position.set(i*.63,.04,-5.5);segment.scale.set(.48,.06,.15);defence.add(segment);
   }
-  const grille=new T.Group();root.add(grille);
+  const grille=new T.Group();grille.position.z=-extraSpan;root.add(grille);
   const danger=new T.Group();root.add(danger);
   const red=new T.MeshBasicMaterial({color:0xff2600,transparent:true,opacity:.26,depthWrite:false,toneMapped:false});
   const warning=new T.Mesh(new T.PlaneGeometry(4.3,1).rotateX(-Math.PI/2),red);
@@ -119,7 +126,7 @@ function createCauseway(scene){
   for(let i=-5;i<=5;i++){
     const bar=new T.Mesh(box,gold);bar.position.set(i*.78,2.5,-29.1);bar.scale.set(.18,5,.22);grille.add(bar);
   }
-  const water=new T.Mesh(new T.PlaneGeometry(115,105).rotateX(-Math.PI/2),new T.ShaderMaterial({
+  const water=new T.Mesh(new T.PlaneGeometry(220,160).rotateX(-Math.PI/2),new T.ShaderMaterial({
     uniforms:{waterMap:{value:loader.load('art/water.webp')},phase:{value:0},region:{value:0}},
     vertexShader:`varying vec3 p; void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 p;uniform sampler2D waterMap;uniform float phase;uniform float region;
@@ -137,7 +144,7 @@ function createCauseway(scene){
         gl_FragColor=vec4(col,1.);
       }`
   }));
-  water.position.set(0,-2.15,-9);root.add(water);
+  water.position.set(0,-2.15,-9-extraSpan/2);root.add(water);
   let region=-1;
   return function draw(game,reduced){
     root.visible=game.stagePhase==='combat'||game.stagePhase==='advance';
