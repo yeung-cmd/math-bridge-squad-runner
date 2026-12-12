@@ -60,11 +60,11 @@ function createCauseway(scene){
       part(box,gold,x*s,5.35,-29.1,2.46,.22,.23);
     }
     // Stone parapets with inset posts, bevelled caps, lanterns and cast shadows.
-    part(box,stone,11.55*s,-1,-8,1,3.25,43);
-    part(box,stone,11.55*s,.77,-8,1.28,.34,43);
-    part(box,gold,11.55*s,.99,-8,.18,.06,43);
-    part(box,shade,10.78*s,.02,-8,.95,.02,43);
-    for(let i=0;i<11;i++){
+    part(box,stone,11.55*s,-1,1,1,3.25,61);
+    part(box,stone,11.55*s,.77,1,1.28,.34,61);
+    part(box,gold,11.55*s,.99,1,.18,.06,61);
+    part(box,shade,10.78*s,.02,1,.95,.02,61);
+    for(let i=0;i<17;i++){
       const x=11.55*s,z=-23+i*3.25;
       part(box,stone,x,1.02,z,1.33,1.75,1.32);
       part(box,gold,x,1.77,z,1.53,.21,1.49);
@@ -91,6 +91,11 @@ function createCauseway(scene){
     const batch=new T.InstancedMesh(shape,mat,items.length);
     items.forEach((m,i)=>batch.setMatrixAt(i,m));
     batch.frustumCulled=false;root.add(batch);
+  }
+  const defence=new T.Group();root.add(defence);
+  for(let i=-7;i<=7;i++){
+    const segment=new T.Mesh(box,new T.MeshBasicMaterial({color:0x0966d2,toneMapped:false}));
+    segment.position.set(i*.63,.04,-5.5);segment.scale.set(.48,.06,.15);defence.add(segment);
   }
   const grille=new T.Group();root.add(grille);
   const danger=new T.Group();root.add(danger);
@@ -173,7 +178,10 @@ function createCauseway(scene){
       water.material.uniforms.region.value=region;
     }
     water.material.uniforms.phase.value=reduced?0:game.t;
-    const open=reduced||game.stagePhase==='advance'?1:Math.min(1,game.marchTime/.95);
+    defence.visible=game.stagePhase==='combat' && game.roadLeft<2;
+    const open=game.stagePhase==='advance'
+      ? Math.max(0,1-game.phaseT/.55,Math.min(1,(game.phaseT-.78)/.62))
+      : Math.min(1,game.marchTime/.95);
     grille.scale.y=Math.max(.01,1-open);
     grille.position.y=5*open;
   };

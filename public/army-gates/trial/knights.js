@@ -34,7 +34,7 @@ function createKnights(canvas, battle=null) {
     }
   }
   function batch(geometry,mat){
-    const m=new T.InstancedMesh(geometry,mat,112);
+    const m=new T.InstancedMesh(geometry,mat,battle?320:112);
     m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(m);
     return m;
   }
@@ -117,18 +117,22 @@ function createKnights(canvas, battle=null) {
   const guardScale=new T.Vector3(1.4,1.4,1.4),fullScale=new T.Vector3(.91,.91,.91),smallScale=new T.Vector3(.73,.73,.73);
   const red=new T.Color(3,.08,.05),white=new T.Color(1,1,1);
   function draw(time,total,move,charge,guards){
-    const n=Math.min(52,total);
-    const colsMax=n<=20?6:10;
+    const n=Math.min(battle?160:52,total);
+    const colsMax=battle ? Math.min(18,Math.max(5,Math.ceil(Math.sqrt(n*2)))) : n<=20?6:10;
     const rows=Math.ceil(n/colsMax);
+    const spacing=Math.min(1.12,12.7/colsMax);
+    if(battle)battleScale.setScalar(Math.min(1.55,spacing*1.5));
     for(let i=0;i<n+guards;i++){
       const guard=i>=n,j=guard?i-n:i;
       const row=Math.floor(j/colsMax),cols=Math.min(colsMax,n-row*colsMax);
       let x=guard?[-4.55,4.55,-2.83,2.83][j]:(j%colsMax-(cols-1)/2)*(n<=20?1.07:.79)+move+.1*Math.sin(i*41)+.19*(row%2-.5);
       let z=guard?-42:1.25-(rows-1-row)*(n<=20?.91:.58)-.05*Math.abs(x-move)-charge*2.3+.11*Math.cos(i*23);
       if(battle){
-        // Taper the formation near the edges so it stays inside the bridge.
-        x=(x-move)*1.25 + move*.74;
-        z=4.15+z*1.35;
+        const halfWidth=(colsMax-1)*spacing*.5;
+        const centre=move*.74;
+        const stepX=spacing*Math.min(1,(10.55-Math.abs(centre))/halfWidth);
+        x=centre+(j%colsMax-(cols-1)/2)*stepX+.055*Math.sin(i*41);
+        z=2.7-charge*3.105+row*Math.min(.91,5.1/Math.max(1,rows-1))+.06*Math.cos(i*23);
       }
       const phase=time*(guard?1.4:6.6)+j*2.39;
       const stride=Math.sin(phase)*(guard?.03:.48);
