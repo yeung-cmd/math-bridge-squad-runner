@@ -167,6 +167,7 @@ const armyArt = (() => {
         baseColor: mat.color ? mat.color.getHex() : 0xffffff,
         baseEmissive: mat.emissive ? mat.emissive.getHex() : 0x000000
       });
+      mat.color.convertSRGBToLinear();
       return mat;
     }
     function lamMat(color, opts = {}) {
@@ -185,7 +186,7 @@ const armyArt = (() => {
     }
 
     const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    const sphGeo = new THREE.SphereGeometry(0.5, 14, 10);
+    const sphGeo = new THREE.SphereGeometry(0.5, 22, 16);
     const cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
     const coneGeo = new THREE.ConeGeometry(0.5, 1, 10);
     const octGeo = new THREE.OctahedronGeometry(0.5, 0);
@@ -221,8 +222,8 @@ const armyArt = (() => {
 
       // Layered royal ballgown & bodice
       torso.position.set(0, 1.65, 0);
-      addPart(torso, new THREE.CylinderGeometry(0.45, 1.15, 1.65, 14), gownMain, 0, -0.82, 0);
-      addPart(torso, new THREE.CylinderGeometry(0.48, 1.22, 0.35, 14), gownDeep, 0, -1.48, 0);
+      addPart(torso, new THREE.CylinderGeometry(0.45, 1.15, 1.65, 36), gownMain, 0, -0.82, 0);
+      addPart(torso, new THREE.CylinderGeometry(1.025, 1.22, 0.35, 36), gownDeep, 0, -1.48, 0);
       addPart(torso, new THREE.CylinderGeometry(0.42, 0.36, 0.92, 12), gownDeep, 0, 0.38, 0);
       addPart(torso, new THREE.CylinderGeometry(0.46, 0.48, 0.18, 12), gold, 0, -0.04, 0);
       addPart(torso, sphGeo, white, 0, 0.72, 0.16, 0.55, 0.30, 0.35);
@@ -238,6 +239,29 @@ const armyArt = (() => {
       addPart(head, sphGeo, darkEye, 0.17, 0.03, 0.37, 0.12, 0.15, 0.08);
       addPart(head, sphGeo, gownMain, -0.27, -0.09, 0.34, 0.14, 0.09, 0.06);
       addPart(head, sphGeo, gownMain, 0.27, -0.09, 0.34, 0.14, 0.09, 0.06);
+      head.scale.setScalar(1.28);
+      head.position.y += .09;
+      const smile = new THREE.TorusGeometry(.085,.014,6,16,Math.PI*.8);
+      addPart(head,smile,lamMat(0xa63d51),0,-.079,.399,1,.72,1,0,0,Math.PI*1.1);
+      for (const side of [-1,1]) {
+        addPart(head,sphGeo,white,side*.17-.016,.063,.408,.034,.04,.02);
+        addPart(head,sphGeo,hair,side*.21,.28,.25,.52,.24,.25,0,0,-side*.54);
+        addPart(head,sphGeo,ruby,side*.445,-.21,.17,.105,.16,.11);
+        addPart(torso,sphGeo,gownMain,side*.55,-.59,.27,.55,1.42,.73,0,0,side*.44);
+      }
+      addPart(torso,octGeo,ruby,0,.6,.425,.23,.29,.15);
+      for(const [r,y] of [[1.19,-1.62],[1.02,-1.39],[.54,-.2]])
+        addPart(torso,new THREE.TorusGeometry(r,.037,6,40),gold,0,y,0,1,1,1,Math.PI/2);
+      const pearl = phoMat(0xfff6da);
+      for(let i=-5;i<=5;i++){
+        const a=i*.235;
+        addPart(torso,octGeo,i%2?pearl:gold,1.13*Math.sin(a),-1.51,1.13*Math.cos(a),.10,.14,.10);
+      }
+      for(const side of [-1,1]){
+        addPart(torso,sphGeo,gownMain,side*.26,-.07,.45,.52,.31,.22,0,0,side*.22);
+      }
+      addPart(armLPivot,cylGeo,gold,-.067,-.51,.057,.19,.07,.19,0,0,-.18);
+      addPart(torso,octGeo,gold,0,-.07,.56,.21,.25,.18);
       // Golden tiara crown
       addPart(head, cylGeo, gold, 0, 0.46, 0.04, 0.56, 0.18, 0.56);
       for (const sx of [-0.18, 0, 0.18]) {
@@ -357,6 +381,18 @@ const armyArt = (() => {
         addPart(head, boxGeo, trimMat, 0, 0.66, -0.04, 0.20, 0.55, 0.75);
       }
 
+      head.scale.setScalar(1.13);
+      addPart(head,sphGeo,armorMat,0,.32,0,1.29,.78,1.26);
+      addPart(head,cylGeo,trimMat,0,.3,0,1.39,.1,1.39);
+      addPart(head,octGeo,accentMat,0,.32,.66,.26,.41,.15);
+      addPart(torso,new THREE.TorusGeometry(.36,.065,6,8),trimMat,0,.31,.72);
+      for(const side of [-1,1]){
+        addPart(head,boxGeo,trimMat,side*.24,.18,.52,.5,.093,.14,0,0,side*.28);
+        addPart(torso,boxGeo,trimMat,side*.63,.56,.59,.72,.14,.16,0,side*.52,side*.43);
+        addPart(torso,sphGeo,armorMat,side*1.26,.87,0,1.19,.87,1.19);
+        addPart(torso,cylGeo,trimMat,side*1.26,.73,0,1.2,.13,1.2);
+        addPart(torso,octGeo,accentMat,side*1.26,.95,.58,.3,.37,.2);
+      }
       // Shoulders + Arms + Distinct Weapons
       armLPivot.position.set(-1.18, 0.78, 0);
       armRPivot.position.set(1.18, 0.78, 0);
@@ -412,10 +448,10 @@ const armyArt = (() => {
             cTintTmp.setHex(hex);
             for (const rec of tintRecords) {
               if (isNormal) {
-                rec.mat.color.setHex(rec.baseColor);
+                rec.mat.color.setHex(rec.baseColor).convertSRGBToLinear();
                 if (rec.mat.emissive) rec.mat.emissive.setHex(rec.baseEmissive);
               } else {
-                cBaseTmp.setHex(rec.baseColor);
+                cBaseTmp.setHex(rec.baseColor).convertSRGBToLinear();
                 rec.mat.color.copy(cBaseTmp).lerp(cTintTmp, isFlash ? 0.58 : (isFreeze ? 0.68 : 0.5));
                 if (rec.mat.emissive) {
                   rec.mat.emissive.setHex(isFlash ? 0x7c2d12 : (isFreeze ? 0x0e7490 : hex));
@@ -442,6 +478,7 @@ const armyArt = (() => {
         head.rotation.z = Math.sin(phase) * amp * 0.08;
       } else {
         rig.position.y = bounce * 0.16;
+        head.rotation.y = -.09*swing;
         legLPivot.rotation.x = swing * 0.52;
         legRPivot.rotation.x = -swing * 0.52;
         armLPivot.rotation.x = -swing * 0.44;
@@ -456,6 +493,7 @@ const armyArt = (() => {
       }
     }
 
+    rig.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
     return { group, body, pose };
   }
 
@@ -551,6 +589,88 @@ const armyArt = (() => {
     }
   };
 
+  // Static details share a vertex-coloured mesh per district, including the night road.
+  function scenery(parent, district) {
+    const pieces = [];
+    const rock = new THREE.DodecahedronGeometry(1);
+    const spire = new THREE.ConeGeometry(1, 1, 8);
+    const ring = new THREE.TorusGeometry(1, .045, 5, 32);
+    const add = (geo,color,x,y,z,sx,sy,sz,rz=0,ry=0,rx=0) =>
+      pieces.push({geo,color,x,y,z,sx,sy,sz,rz,ry,rx});
+    const gold = 0xe8b057;
+    const night = district === 4;
+    for (const s of [-1,1]) {
+      if (district === 1 || night) {
+        // Sheltered islands and layered forest banks.
+        for (let i=0;i<11;i++) {
+          const z = 9-i*4.7, x = s*((night?7.5:14)+1.6*Math.sin(i*7+s));
+          const y = night ? -.7 : -2.2;
+          add(rock,night?0x233960:0x506681,x,y-1,z,3.25,2,3.1,0,i);
+          add(rock,night?0x146269:0x65ab59,x,y+.26,z,3,.96,2.9,0,i);
+          if (!night) add(ring,0xaffff5,x,-3.02,z,3.7,3.6,.6,0,0,Math.PI/2);
+          for(let j=-1;j<=1;j++){
+            const h=1.5+(i*13+j*2+9)%5*.69;
+            for(let k=0;k<3;k++){
+              const r=(1.25-.25*k)*h*.32;
+              add(spire,(night?[0x133257,0x115264,0x228782]:[0x08575b,0x16846e,0x59bb79])[k],
+                x+j*1.45,y+1+h*(.25+k*.25),z+Math.cos(j*3+i),r,h*.7,r);
+            }
+          }
+        }
+      }
+      if (night) {
+        for(let i=0;i<48;i++){
+          const z=8-i*.83;
+          if(z<-6 && z>-14) continue;
+          add(cube,0x957755,s*3.26,.17,z,.42,.13,.79);
+          add(rock,i%3?0x3a9286:0x758cbc,s*(3.95+.32*Math.sin(i)),.12,z,.45,.38,.59);
+          add(rock,i%2?0xffb870:0xff82b7,s*3.91,.46,z,.11,.13,.11);
+        }
+        for(const x of [3.8,7]){
+          for(const y of [1,5.65,6.32]) add(cube,gold,s*x,y,-30,.98,.14,.16);
+          add(spire,gold,s*x,10.1,-32,.25,1.35,.25);
+          add(cube,0xe13861,s*x+.6,10.32,-32,1.18,.6,.07);
+        }
+        continue;
+      }
+      const start=18-54*(district-1);
+      const trim=[0,0x14638a,0x962c2e,0x392474][district];
+      // Inlaid borders, brass pier caps and coloured stonework.
+      for(let i=0;i<13;i++){
+        const z=start-2.5-i*4;
+        add(cube,trim,s*3.02,.043,z,.48,.025,3.99);
+        for(const edge of [2.76,3.28])add(cube,gold,s*edge,.05,z,.055,.025,4);
+        add(cube,gold,s*3.02,.065,z,.29,.025,.29,0,Math.PI/4);
+        add(cube,trim,s*3.6,1.45,z,.76,.5,.76);
+        add(cube,gold,s*3.6,1.72,z,.82,.09,.82);
+        add(spire,trim,s*3.6,1.96,z,.54,.43,.54,0,Math.PI/4);
+        if(district===1) continue;
+        const fire=district===2;
+        add(cube,trim,s*9.16,3.12,z,.18,5.6,2.52);
+        for(const d of [-1,1]){
+          add(cube,gold,s*9,3.12,z+d*1.22,.22,5.6,.11);
+          add(cube,gold,s*9,5.94,z+d*.62,.22,1.8,.12,0,0,d*-.8);
+        }
+        for(let k=-1;k<=1;k++)
+          add(rock,fire?(k?0xfd531f:0xffbb34):(k?0x487ae3:0x70f4ff),
+            s*8.82,3.4,z+k*.52,.34,k?1:1.85,.28,0,0,-k*.25);
+      }
+    }
+    if (!night) {
+      const z=-16-54*(district-1);
+      for (const r of [2.12,2.48]) add(ring,gold,0,.055,z,r,r,.35,0,0,Math.PI/2);
+      for(let j=0;j<8;j++){
+        const a=j*Math.PI/4;
+        add(rock,gold,Math.sin(a)*.92,.05,z+Math.cos(a)*.92,.31,.035,1.02,0,a);
+      }
+    }
+    const detail = new THREE.Mesh(mergeColoredParts(pieces),
+      new THREE.MeshPhongMaterial({vertexColors:true,shininess:18,specular:0x171922}));
+    parent.add(detail);
+    rock.dispose(); spire.dispose(); ring.dispose();
+    return detail;
+  }
+
   function landscape(scene, L, lights) {
     const WALL_SPACING = 54;
     const castleRig = new THREE.Group();
@@ -640,18 +760,6 @@ const armyArt = (() => {
     marker.rotation.set(0, 0, 0); marker.scale.set(0.82, 0.72, 0.94);
     batt1.forEach(([x, y, z], i) => { marker.position.set(x, y, z); marker.updateMatrix(); merl1.setMatrixAt(i, marker.matrix); });
     zone1.add(merl1);
-
-    // Rocks along outer sea
-    const rockGeo = new THREE.IcosahedronGeometry(1, 0), leafGeo = new THREE.IcosahedronGeometry(1, 1);
-    for (let i = 0; i < 16; i++) {
-      const sign = i % 2 ? 1 : -1, x = sign * (15 + (i * 11) % 12), z = 12 - Math.floor(i / 2) * 14;
-      const base = new THREE.Mesh(rockGeo, paint(i % 3 ? 0x8d938b : 0xbbac87));
-      base.position.set(x, -2.9, z); base.scale.set(2.9 + i % 3, 1.6 + i % 2, 3.5); castleRig.add(base);
-      if (i % 3 !== 1) {
-        const crown = new THREE.Mesh(leafGeo, paint(i % 2 ? 0x5c9965 : 0x4c8e72));
-        crown.position.set(x, -1.35, z); crown.scale.set(1.8, 0.6, 2.2); castleRig.add(crown);
-      }
-    }
 
     // Build Zone 2: Middle Bastion Bailey (-34 to -88)
     const zone2 = new THREE.Group();
@@ -904,6 +1012,17 @@ const armyArt = (() => {
       keep.add(oRoof);
     }
 
+    [zone1, zone2, zone3].forEach((zone,i)=>scenery(zone,i+1));
+    const corrected = new Set();
+    castleRig.traverse(obj=>{
+      if (!obj.isMesh || obj.material.transparent || obj.material.isMeshBasicMaterial) return;
+      obj.receiveShadow = true;
+      obj.castShadow = !obj.geometry.isPlaneGeometry && obj.geometry.type !== 'PlaneGeometry';
+      if (!corrected.has(obj.material)) {
+        obj.material.color.convertSRGBToLinear();
+        corrected.add(obj.material);
+      }
+    });
     // ---------------- Theme Blending, Scrolling & Per-Frame Animation ----------------
     const curBg = new THREE.Color(THEMES['1'].bg);
     const curFog = new THREE.Color(THEMES['1'].fog);
@@ -1085,6 +1204,15 @@ const armyArt = (() => {
       );
     }
 
+    const enamel = isArcher ? 0x155cd4 : 0xab1f37;
+    const metal = isArcher ? 0xffc343 : 0xf59750;
+    for(const sign of [-1,1]){
+      parts.push({geo:sph,color:metal,x:sign*.31,y:.86,sx:.26,sy:.24,sz:.36},
+        {geo:sph,color:enamel,x:sign*.31,y:.91,sx:.28,sy:.22,sz:.36});
+    }
+    parts.push({geo:cyl,color:metal,y:isShield?1.25:1.14,sx:.55,sy:.075,sz:.55});
+    if(isArcher) parts.push({geo:sph,color:0x1553ce,y:1.48,z:.14,sx:.16,sy:.26,sz:.46,rx:.48},
+      {geo:box,color:metal,y:.66,z:.304,sx:.18,sy:.18,sz:.04,rz:.785});
     const geom = mergeColoredParts(parts);
     geom.scale(width * 0.98, height / 1.54, width * 0.98);
     box.dispose(); sph.dispose(); cyl.dispose(); cone.dispose();
@@ -1099,6 +1227,7 @@ const armyArt = (() => {
     for (const m of [units, shadows]) {
       m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m);
     }
+    units.castShadow=true;
     return { units, shadows, width, height };
   }
   function soldier(_camera, a, i, x, z, bob) {
@@ -1294,5 +1423,5 @@ const armyArt = (() => {
     return g;
   }
 
-  return { sprite, marchingFigure, landscape, army, soldier, flush, gateTrim, crystalProp, iceWall, magmaBoulder, shadowShield, blessingOrb };
+  return { scenery, sprite, marchingFigure, landscape, army, soldier, flush, gateTrim, crystalProp, iceWall, magmaBoulder, shadowShield, blessingOrb };
 })();

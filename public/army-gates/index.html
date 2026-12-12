@@ -15,7 +15,7 @@
   #lvl{top:66px;left:12px;background:#2f8cf0;color:#fff;font-weight:700;font-size:14px;padding:4px 12px;border-radius:10px;box-shadow:0 3px 0 #1a5bb0}
   #pauseBtn{position:fixed;top:12px;right:12px;z-index:6;width:46px;height:46px;border-radius:50%;border:none;
     background:rgba(255,255,255,.9);font-size:20px;font-weight:900;color:#1c4f9c;box-shadow:0 3px 0 #9fb4d4;display:none}
-  #hint{left:50%;bottom:14%;transform:translateX(-50%);color:#fff;font-weight:900;font-size:22px;
+  #hint{left:50%;bottom:21%;transform:translateX(-50%);color:#fff;font-weight:900;font-size:22px;
     text-shadow:0 2px 4px #000;white-space:nowrap;animation:bob 1s ease-in-out infinite alternate;display:none}
   @keyframes bob{from{transform:translate(-50%,0)}to{transform:translate(-50%,-8px)}}
   .overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;
@@ -62,7 +62,14 @@
 #escortCard{position:fixed;z-index:7;bottom:2%;left:50%;transform:translateX(-50%);width:min(94%,520px);padding:12px;text-align:center;background:#10233cf2;color:#fff;border:2px solid #dfbf73;border-radius:16px}
 #escortCard h2,#escortCard p{margin:3px}#escortChoices{display:flex;gap:8px;justify-content:center}#escortChoices button{min-width:70px;min-height:44px;font-size:22px;border-radius:10px;color:#172943;background:#ffedbf;font-weight:bold}
 @media(prefers-reduced-motion:reduce){#missionFlag.award{animation:none}}
-</style></head>
+</style><style>
+  body.preview .hud, body.preview #missionFlag, body.preview #stageBanner {display:none!important}
+  @media(min-width:900px) and (min-height:500px){
+    #menu{justify-content:flex-start;padding-left:3vw;background:linear-gradient(90deg,#071836c9,transparent 70%)}
+    #menu .panel{width:min(600px,50vw);border:3px solid #ffdc92;box-shadow:0 6px 0 #93642e,0 18px 48px #06153080}
+  }
+</style>
+</head>
 <body>
 <canvas id="c"></canvas>
 <div id="cannonVignette" aria-hidden="true"></div>
@@ -188,8 +195,8 @@
 
 <script src="../vendor/three-r128.min.js"></script>
 <script src="../shared/park-profile.js?v=4"></script>
-<script src="./escort.js?v=2"></script>
-<script src="./art.js?v=5"></script>
+<script src="./escort.js?v=3"></script>
+<script src="./art.js?v=6"></script>
 <script src="./cannon.js?v=6"></script>
 <script>
 (() => {
@@ -336,13 +343,15 @@ catch {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.04;
+renderer.toneMappingExposure=.85;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9ec7c7);
 scene.fog = new THREE.Fog(0x9ec7c7, 62, 152);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 320);
-const HOME_CAM_POS = new THREE.Vector3(0, 21, 17);
-const HOME_CAM_LOOK = new THREE.Vector3(0, 0, -9);
+const HOME_CAM_POS = new THREE.Vector3(0, 23, 20);
+const HOME_CAM_LOOK = new THREE.Vector3(0, 0, -10.5);
 const lookTmp = new THREE.Vector3();
 camera.position.copy(HOME_CAM_POS);
 camera.lookAt(HOME_CAM_LOOK);
@@ -351,13 +360,24 @@ function resize(){
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
   const f = 2*Math.atan(0.335/camera.aspect)*180/Math.PI;
-  camera.fov = Math.max(42, Math.min(78, f));
+  camera.fov = Math.max(46, Math.min(78, f));
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
 
 const hemi = new THREE.HemisphereLight(0xffffff, 0x6a5a48, 0.82); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffffff, 0.78); sun.position.set(-10, 30, 15); scene.add(sun);
+const sun = new THREE.DirectionalLight(0xffffff, 0.78); sun.position.set(-23, 34, 1);
+sun.target.position.set(0,0,-12);
+sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:88});
+sun.shadow.camera.updateProjectionMatrix();
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.normalBias=.045;
+sun.shadow.bias=-.00035;
+scene.add(sun,sun.target);
+const rimLight=new THREE.DirectionalLight(0x91cfff,.38);
+rimLight.position.set(5,8,-14);
+scene.add(rimLight);
 
 const L = { X:-6.4, C:0, RX:6.4, SIDE_W:4.4, CEN_W:6.8, EXIT:-4, SQUAD_Z:4.2 };
 const lam = c => new THREE.MeshLambertMaterial({color:c});
@@ -713,7 +733,7 @@ function startStageCombat(stageIdx){
     scene.add(grp);
     const hp = Math.round(S.bossHP * def.hpMul);
     const lbl = textSprite(String(hp), {size:96, h:1.6, minChars:4});
-    lbl.position.set(0, 6.3 + idx * 0.4, 0);
+    lbl.position.set(def.x===0 ? 0 : Math.sign(def.x)*1.6, 7.2 + idx * .25, 0);
     grp.add(lbl);
     G.giants.push({
       fig: def.fig, name: def.name, grp, label: lbl,
@@ -967,8 +987,8 @@ function stepAdvance(dt){
   }
   if (!reducedMotion.matches){
     const swoop = Math.sin(p * Math.PI);
-    camera.position.set(0, 21 - 5.5 * swoop, 17 - 4.5 * swoop);
-    lookTmp.set(0, 1.5 * swoop, -9 - 4 * swoop);
+    camera.position.set(0, HOME_CAM_POS.y - 5.5 * swoop, HOME_CAM_POS.z - 4.5 * swoop);
+    lookTmp.set(0, 1.5 * swoop, HOME_CAM_LOOK.z - 4 * swoop);
     camera.lookAt(lookTmp);
   }
   if (p >= 1) startStageCombat(G.stageIdx + 1);
@@ -1025,12 +1045,14 @@ function stepRescue(dt){
   }
 
   if (!reducedMotion.matches){
-    camera.position.set(0, 21 + (6.4 - 21) * ease, 17 + (11.8 - 17) * ease);
-    lookTmp.set(0, 2.4 * ease, -9 + (-14 - (-9)) * ease);
+    camera.position.set(0, THREE.MathUtils.lerp(HOME_CAM_POS.y,6.4,ease), THREE.MathUtils.lerp(HOME_CAM_POS.z,3,ease));
+    lookTmp.set(0, 2.4 * ease, THREE.MathUtils.lerp(HOME_CAM_LOOK.z,-14,ease));
     camera.lookAt(lookTmp);
   }
   if (p >= 1){
     G.stagePhase='escort';
+    clearTimeout(bannerTimer); $('stageBanner').classList.remove('show');
+    $('hint').style.display='none';
     $('missionFlag').hidden=true;$('siegeBar').style.display='none';
     $('lvlName').textContent='護送公主返城';
     escort=createRoyalEscort({renderer,princess:princessFig,range:cfg.range,reduced:reducedMotion.matches,
@@ -1518,14 +1540,43 @@ function reviewQuiz(){
 }
 
 let last=performance.now(), fpsAcc=0, fpsFrames=0, lowFpsTime=0, dprScaled=false;
+// Use a separate lens for the title screen so pointer projection stays unchanged.
+const portrait = new THREE.PerspectiveCamera(43,1,.3,180);
+let lastPortrait = -Infinity;
+function showKingdom(now){
+  if(now-lastPortrait<50) return;
+  lastPortrait=now;
+  const t=reducedMotion.matches ? 0 : now*.001;
+  const wide=innerWidth>=900 && innerHeight>=500;
+  const shift=wide ? Math.min(600,innerWidth*.5)/2+innerWidth*.015 : 0;
+  portrait.setViewOffset(innerWidth,innerHeight,-shift,0,innerWidth,innerHeight);
+  portrait.position.set(1.65,3.25,-4);
+  portrait.lookAt(.15,2.32,-13);
+  const hero=princessFig.group;
+  scene.add(hero);
+  hero.position.set(-.38,0,-11.7);
+  hero.rotation.y=.21+Math.sin(t)*.09;
+  princessFig.pose(portrait,t*2,.32);
+  G.giants[0].label.visible=false;
+  warlordFig.pose(portrait,t*1.6,.24);
+  landscape.animate(portrait,t,reducedMotion.matches,0);
+  renderer.render(scene,portrait);
+  scene.remove(hero);
+  hero.rotation.y=0;
+}
 function loop(now){
   const actual=(now-last)/1000;
   const dt=Math.min(0.05,actual); last=now;
+  if(document.body.classList.contains('preview')){
+    showKingdom(now);
+    requestAnimationFrame(loop);
+    return;
+  }
   fpsAcc+=actual; fpsFrames++;
   if (fpsAcc>=0.5){
     const curFps=fpsFrames/fpsAcc;
     if (running && !paused && !dprScaled && curFps<45) lowFpsTime+=fpsAcc; else lowFpsTime=0;
-    if (lowFpsTime>=2 && !dprScaled){ dprScaled=true; renderer.setPixelRatio(1); resize(); }
+    if (lowFpsTime>=2 && !dprScaled){ dprScaled=true; sun.castShadow=false; renderer.setPixelRatio(1); resize(); }
     fpsAcc=0; fpsFrames=0;
   }
   if (G && running && !paused && !G.over) {
@@ -1551,6 +1602,8 @@ function openStory(){
   $('storyOverlay').style.display='flex';
 }
 function start(stage = 0){
+  document.body.classList.remove('preview');
+  pMesh.visible=true;
   try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume&&actx.resume(); }catch(e){}
   try{ localStorage.setItem('armyMathCfg3',JSON.stringify(cfg)); }catch(e){}
   $('missionFlag').hidden=false;
@@ -1611,7 +1664,7 @@ $('quickStartBtn').onclick=()=>start(0);
 $('storyGoBtn').onclick=()=>start(0);
 $('storyBackBtn').onclick=()=>{ $('storyOverlay').style.display='none'; $('menu').style.display='flex'; };
 $('againBtn').onclick=()=>start(0);
-$('homeBtn').onclick=()=>{ $('endMenu').style.display='none'; $('siegeBar').style.display='none'; $('menu').style.display='flex'; };
+$('homeBtn').onclick=()=>{ returnToTitle(); $('endMenu').style.display='none'; $('siegeBar').style.display='none'; $('menu').style.display='flex'; };
 
 function pauseGame(){
   if(!running || paused) return;
@@ -1623,8 +1676,15 @@ function pauseGame(){
 $('pauseBtn').onclick=pauseGame;
 document.addEventListener('visibilitychange',()=>{if(document.hidden && cfg.quizSeconds) pauseGame();});
 $('resumeBtn').onclick=()=>{ paused=false; $('pauseMenu').style.display='none'; };
-$('quitBtn').onclick=()=>{ clearQuiz(); $('missionFlag').hidden=true; paused=false; running=false; $('pauseMenu').style.display='none'; $('pauseBtn').style.display='none'; $('siegeBar').style.display='none'; newGame(0); $('menu').style.display='flex'; };
-newGame(0);
+$('quitBtn').onclick=()=>{ clearQuiz(); $('missionFlag').hidden=true; paused=false; running=false; $('pauseMenu').style.display='none'; $('pauseBtn').style.display='none'; $('siegeBar').style.display='none'; returnToTitle(); $('menu').style.display='flex'; };
+function returnToTitle(){
+  document.body.classList.add('preview');
+  newGame(0);
+  armyArt.flush(redArmy,0); armyArt.flush(shieldArmy,0); armyArt.flush(blueArmy,0);
+  arrowMesh.count=0;
+  pMesh.visible=false;
+}
+returnToTitle();
 })();
 </script>
 </body>
