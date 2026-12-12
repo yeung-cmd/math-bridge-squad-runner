@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>攻城救公主｜外城橋頭試玩</title>
+<link rel="stylesheet" href="stage.css">
+</head>
+<body>
+<main id="field" aria-label="外城橋頭">
+  <img class="back" alt="" src="castle.webp">
+  <canvas id="troops" aria-hidden="true"></canvas>
+  <img id="king" alt="守城巨人" src="king.webp">
+  <header>
+    <strong id="task">選士兵較多的門</strong>
+    <div id="track" aria-label="攻城進度"><span>♜</span><i></i><i></i><i></i><i></i><i></i></div>
+    <button id="pause" aria-label="暫停">Ⅱ</button>
+  </header>
+  <div id="choices">
+    <button id="left"><img alt="" src="arch.webp"><b></b></button>
+    <button id="right"><img alt="" src="arch.webp"><b></b></button>
+  </div>
+  <div id="count" aria-label="士兵人數">20</div>
+  <div id="note" role="status" hidden></div>
+  <section id="math" hidden>
+    <div id="question"></div><div id="answers"></div>
+  </section>
+  <div id="shade" hidden>
+    <section>
+      <h1></h1><p></p>
+      <button id="resume">繼續</button>
+      <button id="reset">重新開始</button>
+      <a href="../">返回完整版</a>
+    </section>
+  </div>
+</main>
+<small>橫放裝置，畫面會更大</small>
+<script src="../../vendor/three-r128.min.js"></script>
+<script src="../../vendor/BufferGeometryUtils-r128.js"></script>
+<script src="../cannon.js"></script>
+<script src="knights.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>
