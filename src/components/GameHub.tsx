@@ -326,8 +326,8 @@ export default function GameHub() {
                   比較兩道數學門，帶領藍甲騎士攻破三座城堡，再護送公主平安返城！
                 </p>
                 <div className="game-tags" aria-label="玩法亮點">
-                  <span className="game-tag">真 3D 巨人與公主</span>
-                  <span className="game-tag">3D 騎士千軍陣</span>
+                  <span className="game-tag">巨人與公主插畫</span>
+                  <span className="game-tag">立體藍甲騎士</span>
                   <span className="game-tag">三道城牆激戰</span>
                   <span className="game-tag">月夜護送任務</span>
                 </div>
