@@ -1,9 +1,10 @@
 // The moving stonework and units share a ground plane and a single distance clock.
-function createMarch(scene,capacity){
+function createMarch(scene,capacity,extraSpan){
+  const length=64+extraSpan;
   const T=THREE;
   const roadMaps=['trial/castle.webp','royal/ember.webp','royal/royal.webp']
     .map(src=>new T.TextureLoader().load(src));
-  const road=new T.Mesh(new T.PlaneGeometry(23.2,64).rotateX(-Math.PI/2),
+  const road=new T.Mesh(new T.PlaneGeometry(23.2,length).rotateX(-Math.PI/2),
     new T.ShaderMaterial({
       transparent:false,depthWrite:true,
       uniforms:{stone:{value:roadMaps[0]}},
@@ -13,7 +14,7 @@ function createMarch(scene,capacity){
         uniform sampler2D stone;
         void main(){
           float edge=abs(vUv.x-.5)*2.;
-          float run=vUv.y*64.;
+          float run=vUv.y*${length.toFixed(1)};
           vec2 tile=vec2(.5+(vUv.x-.5)*.52,.018+.22*abs(mod(run/6.,2.)-1.));
           vec3 paving=texture2D(stone,tile).rgb;
           float stripe=abs(edge-.78);
@@ -27,7 +28,7 @@ function createMarch(scene,capacity){
           gl_FragColor=vec4(paving,1.);
         }`
     }));
-  road.position.set(0,-.055,-1);
+  road.position.set(0,-.055,-1-extraSpan/2);
   road.renderOrder=-10;
   scene.add(road);
 
@@ -65,7 +66,7 @@ function createMarch(scene,capacity){
     mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=1;
     scene.add(mesh);return mesh;
   }
-  const shots=sprites(1.05,3.5,trail[0],capacity), sparks=sprites(1,1,hit,72);
+  const shots=sprites(1.32,4.5,trail[0],capacity), sparks=sprites(1,1,hit,72);
   const impacts=Array.from({length:72},()=>({life:0}));
   const pin=new T.Object3D();
   let next=0;

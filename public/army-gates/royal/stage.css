@@ -38,3 +38,10 @@ body{background:#07172c}
 }
 #dangerCue{left:50%;bottom:1.1%;transform:translateX(-50%);color:#fff;white-space:nowrap;font-size:clamp(14px,1.85vw,23px);font-weight:900;padding:4px 14px;border-radius:18px;background:#942506;border:2px solid #ffcf51}
 @media(max-aspect-ratio:1/1){#dangerCue{bottom:16%}}
+
+/* Keep the arch and approaching giants clear in the overhead view. */
+@media(min-aspect-ratio:1/1){
+ #stageBanner.battleNotice{left:12px;top:max(102px,25%);max-width:24vw;padding:6px 9px;transform:translateY(-8px)}
+ #stageBanner.battleNotice.show{transform:translateY(0)}
+ #buffBar{left:12px;top:max(195px,46%);max-width:24vw;transform:none;justify-content:flex-start}
+}
