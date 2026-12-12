@@ -30,11 +30,11 @@ body{background:#07172c}
 }
 @media(max-aspect-ratio:1/1){#siegeBar{top:16vh}#hint{bottom:16%}}
 @media(max-height:500px){#siegeBar{top:3px;padding:2px 6px}#escortCard{left:72%;width:52%;bottom:3%;max-height:65vh}}
-#vista img:first-child{transform-origin:50% 30%}
-#passage{position:absolute;top:8%;left:42.65%;width:14.7%;height:22.7%;border-radius:50% 50% 0 0 / 37% 37% 0 0;transform-origin:50% bottom;overflow:hidden;
- background:radial-gradient(ellipse at 50% 100%,#fbbb62 0%,#9b4521 6%,#381d23 28%,#130e1b 55%,#301822 70%,#130c17);
- box-shadow:inset 0 -3px 7px #e79944,inset 0 0 0 2px #9b622e}
-#passage:before{content:"";position:absolute;inset:8% 9% 0;border-radius:50% 50% 0 0/36% 36% 0 0;border:2px solid #fda54266;border-bottom:none;box-shadow:0 0 18px #ff9f2536,inset 0 0 10px #ff9a3122}
-#passage:after{content:"";position:absolute;inset:66% 0 0;background:linear-gradient(#ffd89877,#b47144);clip-path:polygon(33% 0,67% 0,100% 100%,0 100%)}
-.preview #passage{display:none}
 @media(max-height:500px){#hint{bottom:1%}#siegeBar{font-size:10px;transform:translateX(-50%) scale(.89);transform-origin:top center}}
+@media(min-aspect-ratio:1/1){
+ #hint{bottom:1%;padding:4px 10px}
+ #stageBanner{top:17%}
+ #logo,#lvlName{text-shadow:0 2px 3px #09233f,0 0 6px #192445}
+}
+#dangerCue{left:50%;bottom:1.1%;transform:translateX(-50%);color:#fff;white-space:nowrap;font-size:clamp(14px,1.85vw,23px);font-weight:900;padding:4px 14px;border-radius:18px;background:#942506;border:2px solid #ffcf51}
+@media(max-aspect-ratio:1/1){#dangerCue{bottom:16%}}

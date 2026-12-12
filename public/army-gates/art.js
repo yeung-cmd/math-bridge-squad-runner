@@ -367,11 +367,7 @@ const armyArt = (() => {
       addPart(head, boxGeo, eyeMat, -0.21, 0.08, 0.48, 0.20, 0.12, 0.08);
       addPart(head, boxGeo, eyeMat, 0.21, 0.08, 0.48, 0.20, 0.12, 0.08);
 
-      if (name === 'warlord' || name === 'overlord') {
-        for (const s of [-1, 1]) {
-          addPart(head, coneGeo, hornMat, s * 0.58, 0.42, 0.06, 0.28, 0.95, 0.28, 0.25, 0, -s * 0.62);
-        }
-      }
+
       if (pal.crown || pal.crystal || pal.magma) {
         for (const sx of [-0.26, 0, 0.26]) {
           addPart(head, coneGeo, pal.crystal ? weaponMat : trimMat, sx, 0.68, 0.1, 0.24, 0.62, 0.24);
@@ -381,7 +377,7 @@ const armyArt = (() => {
         addPart(head, boxGeo, trimMat, 0, 0.66, -0.04, 0.20, 0.55, 0.75);
       }
 
-      head.scale.setScalar(1.13);
+      head.scale.setScalar(1.2);
       addPart(head,sphGeo,armorMat,0,.32,0,1.29,.78,1.26);
       addPart(head,cylGeo,trimMat,0,.3,0,1.39,.1,1.39);
       addPart(head,octGeo,accentMat,0,.32,.66,.26,.41,.15);
@@ -404,12 +400,48 @@ const armyArt = (() => {
         addPart(ap, boxGeo, armorMat, side * 0.12, -1.05, 0.10, 0.52, 0.52, 0.54);
       }
 
+      // Layered greaves, plated gauntlets and helmet rims read from overhead.
+      for(const [side,leg,arm] of [[-1,legLPivot,armLPivot],[1,legRPivot,armRPivot]]){
+        addPart(leg,sphGeo,armorMat,0,-.85,.29,.76,.66,.49);
+        addPart(leg,cylGeo,trimMat,0,-1.24,.05,.95,.1,.94);
+        addPart(leg,sphGeo,armorMat,0,-1.38,.28,.88,.42,1.02);
+        addPart(arm,cylGeo,trimMat,side*.12,-.75,.07,.76,.16,.76);
+        addPart(arm,sphGeo,armorMat,side*.13,-1,.15,.86,.76,.89);
+        for(let k=-1;k<=1;k++)addPart(arm,sphGeo,trimMat,side*.13+k*.175,-1,.51,.15,.21,.13);
+        addPart(torso,sphGeo,trimMat,side*1.26,.85,0,1.31,.43,1.32);
+        addPart(torso,sphGeo,armorMat,side*1.26,1.05,0,1.28,.6,1.29);
+        addPart(torso,octGeo,accentMat,side*1.26,1.34,0,.34,.22,.46);
+        addPart(head,sphGeo,armorMat,side*.48,-.16,0,.29,.72,.96);
+        addPart(head,boxGeo,trimMat,side*.47,-.09,.46,.1,.66,.14,0,0,-side*.14);
+        addPart(head,sphGeo,eyeMat,side*.21,.055,.543,.27,.14,.12,0,0,side*.25);
+        if(name==='warlord'||name==='overlord'){
+          const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(side*.51,.29,0),new THREE.Vector3(side*.95,.41,.04),new THREE.Vector3(side*1.14,.75,.1)]);
+          addPart(head,new THREE.TubeGeometry(curve,8,.145,10),hornMat);
+          addPart(head,coneGeo,hornMat,side*1.15,.97,.1,.29,.56,.29,0,0,side*.04);
+        }
+      }
+      addPart(head,sphGeo,trimMat,0,.34,0,.19,.92,1.36);
+      addPart(head,octGeo,accentMat,0,.4,.7,.3,.42,.24);
+      if(name==='warlord'){
+        const beard=lamMat(0x9c361a);
+        for(let k=-3;k<=3;k++)addPart(head,sphGeo,beard,k*.105,-.39,.57,.18,.73-.09*Math.abs(k),.21,-.2,0,k*.12);
+        for(const k of [-1,1])addPart(head,sphGeo,beard,.18*k,-.15,.67,.5,.17,.24,0,0,-k*.34);
+      }
       // Left shield / magma gauntlet
       if (name === 'warlord' || name === 'giant' || name === 'overlord') {
         addPart(armLPivot, boxGeo, trimMat, -0.44, -0.78, 0.35, 0.16, 1.25, 1.02, 0, 0.25, 0);
         addPart(armLPivot, octGeo, accentMat, -0.52, -0.78, 0.38, 0.24, 0.48, 0.48);
       }
 
+      if(name==='warlord'||name==='overlord'){
+        const cloth=lamMat(name==='warlord'?0x9c0c21:0x391359,{side:THREE.DoubleSide});
+        const folds=new THREE.PlaneGeometry(1,1,22,7),v=folds.attributes.position;
+        for(let i=0;i<v.count;i++){
+          const x=v.getX(i),t=.5-v.getY(i);
+          v.setXYZ(i,x*(2+1.4*t),.9-2.8*t,-.6-1.65*t*t+.12*Math.sin(30*x));
+        }
+        folds.computeVertexNormals();addPart(torso,folds,cloth);
+      }
       // Right Giant Weapon facing forward (+z)
       if (name === 'warlord') {
         addPart(armRPivot, cylGeo, trimMat, 0.14, -0.95, 0.85, 0.14, 2.25, 0.14, Math.PI * 0.42, 0, 0);
@@ -452,9 +484,9 @@ const armyArt = (() => {
                 if (rec.mat.emissive) rec.mat.emissive.setHex(rec.baseEmissive);
               } else {
                 cBaseTmp.setHex(rec.baseColor).convertSRGBToLinear();
-                rec.mat.color.copy(cBaseTmp).lerp(cTintTmp, isFlash ? 0.58 : (isFreeze ? 0.68 : 0.5));
+                rec.mat.color.copy(cBaseTmp).lerp(cTintTmp, isFlash ? 0.035 : (isFreeze ? 0.68 : 0.5));
                 if (rec.mat.emissive) {
-                  rec.mat.emissive.setHex(isFlash ? 0x7c2d12 : (isFreeze ? 0x0e7490 : hex));
+                  rec.mat.emissive.setHex(isFlash ? 0x150702 : (isFreeze ? 0x0e7490 : hex));
                 }
               }
             }
@@ -463,7 +495,7 @@ const armyArt = (() => {
       }
     };
 
-    function pose(_camera, phase, strength) {
+    function pose(_camera, phase, strength, windup=0, strike=0) {
       const amp = Math.max(0, Math.min(1.2, strength || 0));
       const swing = Math.sin(phase) * amp;
       const bounce = Math.abs(Math.sin(phase)) * amp;
@@ -477,14 +509,14 @@ const armyArt = (() => {
         torso.rotation.y = Math.sin(phase * 0.5) * amp * 0.14;
         head.rotation.z = Math.sin(phase) * amp * 0.08;
       } else {
-        rig.position.y = bounce * 0.16;
-        head.rotation.y = -.09*swing;
-        legLPivot.rotation.x = swing * 0.52;
-        legRPivot.rotation.x = -swing * 0.52;
-        armLPivot.rotation.x = -swing * 0.44;
-        armRPivot.rotation.x = swing * 0.48 - 0.15 * amp;
-        torso.rotation.y = Math.cos(phase) * amp * 0.11;
-        torso.rotation.z = Math.sin(phase) * amp * 0.045;
+        rig.position.y = bounce*.15-strike*.37;
+        head.rotation.set(-.62-.21*windup,-.09*swing,.04*swing);
+        legLPivot.rotation.x = swing*.62-.25*strike;
+        legRPivot.rotation.x = -swing*.62+.18*strike;
+        armLPivot.rotation.x = -swing*.54-.33*windup-.65*strike;
+        armRPivot.rotation.x = swing*.5-.12-1.85*windup+.63*strike;
+        armRPivot.rotation.z = windup*.32;
+        torso.rotation.set(-.24*windup+.62*strike,Math.cos(phase)*amp*.17+.24*windup-.18*strike,.09*swing);
         if (wingLPivot && wingRPivot) {
           const flap = 0.24 + Math.sin(phase * 1.2) * amp * 0.38;
           wingLPivot.rotation.y = -flap;
@@ -493,8 +525,33 @@ const armyArt = (() => {
       }
     }
 
+    // Bake pieces sharing a material into their joint's local space.
+    // The bones stay independent while armour details cost fewer draw calls.
+    for(const joint of [torso,head,armLPivot,armRPivot,legLPivot,legRPivot,wingLPivot,wingRPivot]){
+      if(!joint)continue;
+      const groups=new Map();
+      for(const mesh of joint.children){
+        if(!mesh.isMesh)continue;
+        if(!groups.has(mesh.material))groups.set(mesh.material,[]);
+        groups.get(mesh.material).push(mesh);
+      }
+      for(const [material,meshes] of groups){
+        if(meshes.length<2)continue;
+        const parts=meshes.map(m=>{
+          m.updateMatrix();
+          const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
+          return geo.applyMatrix4(m.matrix);
+        });
+        const merged=THREE.BufferGeometryUtils.mergeBufferGeometries(parts);
+        if(merged){
+          joint.remove(...meshes);
+          joint.add(new THREE.Mesh(merged,material));
+        }
+        parts.forEach(p=>p.dispose());
+      }
+    }
     rig.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
-    return { group, body, pose };
+    return { group, body, pose, height };
   }
 
   // Procedural baked stone paving texture
@@ -1423,5 +1480,5 @@ const armyArt = (() => {
     return g;
   }
 
-  return { scenery, sprite, marchingFigure, landscape, army, soldier, flush, gateTrim, crystalProp, iceWall, magmaBoulder, shadowShield, blessingOrb };
+  return { masonryMat, scenery, sprite, marchingFigure, landscape, army, soldier, flush, gateTrim, crystalProp, iceWall, magmaBoulder, shadowShield, blessingOrb };
 })();

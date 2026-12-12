@@ -69,10 +69,10 @@
     #menu .panel{width:min(600px,50vw);border:3px solid #ffdc92;box-shadow:0 6px 0 #93642e,0 18px 48px #06153080}
   }
 </style>
-<link rel="stylesheet" href="./royal/stage.css?v=2">
+<link rel="stylesheet" href="./royal/stage.css?v=3">
 </head>
 <body>
-<div id="vista" aria-hidden="true"><img src="./trial/castle.webp" alt=""><div id="passage"></div><img alt=""></div>
+<div id="vista" aria-hidden="true"><img src="./trial/castle.webp" alt=""><img alt=""></div>
 <canvas id="c"></canvas>
 <div id="cannonVignette" aria-hidden="true"></div>
 <div id="cannonFlash" aria-hidden="true"></div>
@@ -90,6 +90,7 @@
 <div class="hud" id="buffBar" aria-live="polite" hidden></div>
 <div class="hud" id="score">正確 0 / 0</div>
 <button id="pauseBtn">❚❚</button>
+<div class="hud" id="dangerCue" hidden>⚠ 移出橙色區域</div>
 <div class="hud" id="hint">◀ 拖動軍隊到左／右，或直接點選門 ▶</div>
 <div class="hud" id="feedback"></div>
 <div id="stageBanner" role="status" aria-live="polite"></div>
@@ -200,10 +201,11 @@
 <script src="./escort.js?v=4"></script>
 <script src="../vendor/BufferGeometryUtils-r128.js"></script>
 <script src="./trial/knights.js?v=2"></script>
-<script src="./royal/stage.js?v=2"></script>
-<script src="./royal/march.js?v=1"></script>
-<script src="./art.js?v=6"></script>
-<script src="./cannon.js?v=6"></script>
+<script src="./royal/stage.js?v=3"></script>
+<script src="./royal/bridge.js?v=1"></script>
+<script src="./royal/march.js?v=2"></script>
+<script src="./art.js?v=7"></script>
+<script src="./cannon.js?v=7"></script>
 <script>
 (() => {
 'use strict';
@@ -352,8 +354,8 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=.85;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.5, 320);
-const HOME_CAM_POS = new THREE.Vector3(0, 21, 17);
-const HOME_CAM_LOOK = new THREE.Vector3(0, 0, -9);
+const HOME_CAM_POS = new THREE.Vector3(0, 41, 10);
+const HOME_CAM_LOOK = new THREE.Vector3(0, 0, -11);
 const lookTmp = new THREE.Vector3();
 camera.position.copy(HOME_CAM_POS);
 camera.lookAt(HOME_CAM_LOOK);
@@ -361,7 +363,7 @@ function resize(){
   const w=canvas.clientWidth, h=canvas.clientHeight;
   renderer.setSize(w,h,false);
   camera.aspect=w/h;
-  camera.fov=49;
+  camera.fov=46;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -378,12 +380,13 @@ const L = { X:-6.4, C:0, RX:6.4, SIDE_W:4.4, CEN_W:6.8, EXIT:-4, SQUAD_Z:2.65 };
 const lam = c => new THREE.MeshLambertMaterial({color:c});
 const cannon = createQuizCannon(scene,camera);
 const stageArt=royalStage(scene);
+const bridge=createCauseway(scene);
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const warlordFig=stageArt.figure('trial/king.webp',4.6,6.9);
-const frostFig=stageArt.figure('art/frost_giant.webp',5.3,5.7);
-const wingFig=stageArt.figure('art/giant.webp',5.3,5.7);
-const lavaFig=stageArt.figure('art/lava_giant.webp',4.7,5.3);
-const overlordFig=stageArt.figure('art/overlord.webp',5.2,6.3);
+const warlordFig=armyArt.marchingFigure('warlord',6.6,8.2);
+const frostFig=armyArt.marchingFigure('frost_giant',5.4,6.6);
+const wingFig=armyArt.marchingFigure('giant',5.5,6.5);
+const lavaFig=armyArt.marchingFigure('lava_giant',5.4,6.35);
+const overlordFig=armyArt.marchingFigure('overlord',5.8,7);
 const princessFig=stageArt.figure('royal/rose.webp',3.6,5.4);
 
 // 預先建立第二、三層專屬技能與祝福 3D 物件（零執行期配置）
@@ -589,6 +592,7 @@ function clearWorldActors(){
   clearStageSkills();
 }
 function clearStageSkills(){
+  document.getElementById('dangerCue').hidden=true;
   iceWallGrp.visible = false;
   magmaGrp.visible = false;
   shadowShieldGrp.visible = false;
@@ -657,7 +661,7 @@ function sendRank(){
   const stagger=G.wave++%2;
   for(let i=0;i<6;i++){
     const lane=(i-2.5)*1.14+(stagger ? .16 : -.16);
-    pushEnemy(lane*.77,-24.5+Math.abs(lane)*.38,lane);
+    pushEnemy(lane*.86,-28+Math.abs(lane)*.38,lane);
   }
 }
 function updateSiegeBar(){
@@ -710,7 +714,7 @@ function startStageCombat(stageIdx){
   clearGate('L'); clearGate('R');
   G.gates.L.wait = 0.8; G.gates.R.wait = 0.3;
   G.propT = stageIdx >= 1 ? 4.5 : 6;
-  G.spawn = 0; G.marchTime=0; G.distance=0; G.wave=0;
+  G.spawn = 0; G.marchTime=0; G.recoil=0; G.distance=0; G.wave=0;
 
   const st = STAGES[stageIdx];
   const S = G.S;
@@ -723,7 +727,7 @@ function startStageCombat(stageIdx){
     if (def.fig.group.parent) def.fig.group.parent.remove(def.fig.group);
     const grp = new THREE.Group();
     grp.add(def.fig.group);
-    const x=def.x*2.12;
+    const x=def.x*2.63;
     grp.position.set(x, 0, def.z);
     scene.add(grp);
     const hp = Math.round(S.bossHP * def.hpMul);
@@ -733,6 +737,8 @@ function startStageCombat(stageIdx){
     G.giants.push({
       fig: def.fig, name: def.name, grp, label: lbl,
       hp, max: hp, x, z: def.z, flash: 0,
+      baseZ:def.z, time:0, stepIndex:-1, slamAt:4.2, target:0, weight:0,
+      windup:0, strike:0, pulse:0, stride:0,
       shielded: false, shieldTriggered: false, shieldTime: 0, shieldDmg: 0
     });
   });
@@ -890,6 +896,7 @@ function eliminateGiant(idx){
   burst(g.x, 3.8, g.z, 0x9effff, 30, 8);
   scene.remove(g.grp);
   G.giants.splice(idx, 1);
+  if(idx===0)$('dangerCue').hidden=true;
   beep(150, 0.25, 'sawtooth', 0.08);
   updateSiegeBar();
   if (G.giants.length > 0){
@@ -969,8 +976,8 @@ function stepAdvance(dt){
   G.tx = 0; G.sx += (0 - G.sx) * Math.min(1, dt * 8);
   if (!reducedMotion.matches){
     const swoop = Math.sin(p * Math.PI);
-    camera.position.set(0, HOME_CAM_POS.y - 1.2 * swoop, HOME_CAM_POS.z - 1.8 * swoop);
-    lookTmp.set(0, 0, HOME_CAM_LOOK.z - 1 * swoop);
+    camera.position.set(0, HOME_CAM_POS.y - 7 * swoop, HOME_CAM_POS.z - 8 * swoop);
+    lookTmp.set(0, 0, HOME_CAM_LOOK.z - 6 * swoop);
     camera.lookAt(lookTmp);
   }
   if (p >= 1) startStageCombat(G.stageIdx + 1);
@@ -1056,7 +1063,7 @@ addEventListener('keydown',e=>{ if(!G || !running || paused || quiz || G.stagePh
 
 // ---------------- 戰鬥主循環 ----------------
 function formationAdvance(){
-  return reducedMotion.matches ? .53 : .53-.85*Math.exp(-G.marchTime*1.25);
+  return reducedMotion.matches ? .53 : .53-.85*Math.exp(-G.marchTime*1.25)-G.recoil*.46;
 }
 function squadRadius(){ return 0.31*Math.sqrt(Math.min(G.army,160))+0.35; }
 function fire(dt){
@@ -1084,12 +1091,70 @@ function fire(dt){
   }
   if (Math.random()<0.5) beep(900+Math.random()*200,0.03,'triangle',0.012);
 }
+// The siege timer and the forward strides are separate. A lunge cannot
+// end a round early, but collisions follow the moving body.
+function stepGiant(g,index,dt){
+  const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+  g.time+=dt;
+  g.baseZ+=G.S.bossSpeed*dt;
+  const lead=index===0, clock=g.time-g.slamAt;
+  const previous=g.z;
+  if(lead && clock>=-1.12 && !g.aimed){
+    g.aimed=true;
+    g.target=G.sx*.74;
+    $('dangerCue').hidden=false;
+    beep(158,.28,'sine',.06);
+  }
+  g.windup=lead?ease((clock+1.12)/.88)*(1-ease((clock+.23)/.23)):0;
+  g.strike=lead?ease((clock+.23)/.23)*(1-ease(clock/.64)):0;
+  const approach=Math.max(0,g.time-index*.48);
+  const progress=Math.min(1,approach/3.35);
+  const lunge=lead?ease((clock+.53)/.53)*(1-ease((clock-.75)/1.8)):0;
+  const advance=(.87*progress+.13*ease(progress))*(8-index*.6);
+  const rest=Math.min(-13.3,g.baseZ+advance);
+  // On the last stretch, close the remaining gap to the loss line visibly.
+  const finish=ease((g.baseZ+8.3)/2.8);
+  g.z=THREE.MathUtils.lerp(rest+lunge*4.6,L.EXIT-1.5,finish);
+  if(index>0)g.z=Math.min(g.z,G.giants[index-1].z-4.3);
+  const pace=Math.abs(g.z-previous)/dt;
+  g.weight=Math.min(1,pace*.35+.14);
+  g.stride+=dt*(1.8+g.weight*2.2);
+  const foot=Math.floor(g.stride/Math.PI);
+  if(foot!==g.stepIndex && g.weight>.6){
+    const x=g.x+(foot%2 ? -.8 : .8);
+    if(!reducedMotion.matches)burst(x,.17,g.z+.6,0xf9cd88,7,2.2);
+    if(lead)beep(76,.12,'sine',.065);
+    g.stepIndex=foot;
+  }
+  if(lead && clock>=0 && !g.landed){
+    g.landed=true;
+    g.originX=g.x;g.originZ=g.z+2;
+    march.impact(g.x,1,g.originZ,4.5);
+    if(!reducedMotion.matches)burst(g.x,.3,g.originZ,0xff9b31,24,7);
+    beep(64,.35,'triangle',.14);
+  }
+  g.pulse=lead&&g.landed?Math.min(1,clock/1.6):0;
+  if(g.pulse===1 && !g.resolved){
+    g.resolved=true;
+    $('dangerCue').hidden=true;
+    if(Math.abs(g.target-G.sx*.74)<2.15){
+      G.recoil=1;
+      march.impact(g.target,1,L.SQUAD_Z,2.8);
+    }
+  }
+  if(clock>2.65 || !lead){
+    g.slamAt=g.time+(lead?4.3:3.4);
+    g.aimed=g.landed=g.resolved=false;
+  }
+}
 function step(dt){
   const protectedTime=!!quiz;
   if (protectedTime) dt*=.25;
   const S=G.S; G.t+=dt;
+  if(G.marchTime<2.75 && G.marchTime+dt>=2.75)$('hint').style.display='none';
   G.marchTime+=dt;
-  G.distance+=dt*2.35;
+  G.recoil=Math.max(0,G.recoil-1.8*dt);
+  G.distance+=dt*1.85;
   const st = STAGES[G.stageIdx];
 
   if (!protectedTime){
@@ -1272,12 +1337,12 @@ function step(dt){
   // 多造型巨人前後列陣推進（冰封期間靜止）
   for (let gi=0; gi<G.giants.length; gi++){
     const g=G.giants[gi];
-    if (G.freezeT <= 0) g.z += S.bossSpeed*dt;
+    if(!protectedTime && G.freezeT<=0)stepGiant(g,gi,dt);
     if (gi>0) g.z = Math.min(g.z, G.giants[gi-1].z - 4.3);
-    if(G.giants.length===1 && G.freezeT<=0)g.x*=Math.exp(-dt*1.7);
+    if(G.giants.length===1 && !protectedTime && G.freezeT<=0)g.x*=Math.exp(-dt*1.7);
     g.grp.position.set(g.x, 0, g.z);
-    g.grp.rotation.y = G.freezeT > 0 ? 0 : Math.sin(G.t*1.5 + gi)*0.08;
-    if (g.z > L.EXIT - 1.5) return endGame(false);
+    g.grp.rotation.y=THREE.MathUtils.clamp(Math.atan2(G.sx*.74-g.x,L.SQUAD_Z-g.z),-.43,.43);
+    if (g.baseZ > L.EXIT - 1.5) return endGame(false);
   }
 
   // 敵兵推進（冰封靜止／聖翼號令 1.45 倍速）
@@ -1289,7 +1354,9 @@ function step(dt){
     if (e.z < L.EXIT) {
       const speed=e.z < -13 ? 4.9+S.hordeSpeed : S.hordeSpeed*1.75;
       e.z+=speed*spdScale*dt;
-      e.x+=(e.lane-e.x)*Math.min(1,dt*1.2);
+      const flank=G.giants.length===1 ? Math.max(0,1-Math.max(0,e.z-G.giants[0].z)/6) : 0;
+      const route=e.lane+flank*Math.sign(e.lane)*3.1;
+      e.x+=(route-e.x)*Math.min(1,dt*2.2);
     }
     else { e.z += S.enemySpeed*spdScale*dt*0.7; }
     if (e.z >= L.EXIT) {
@@ -1353,8 +1420,13 @@ function render(dt){
     const marchMul = G.stagePhase==='combat' ? 1 : 1.75;
     const isFrozen = G.freezeT > 0;
     const advance=G.stagePhase==='advance' ? Math.min(1,G.phaseT/2.5) : 0;
-    const charge=formationAdvance()+(reducedMotion.matches?0:advance*8.65);
-    stageArt.open(G.marchTime,G.stagePhase,advance,reducedMotion.matches);
+    const charge=formationAdvance()+(reducedMotion.matches?0:advance*10.05);
+    bridge(G,reducedMotion.matches);
+    if(G.stagePhase==='combat' && quiz?.phase!=='shot'){
+      const rise=reducedMotion.matches?0:Math.max(0,1-G.marchTime/2.2)**2;
+      camera.position.set(reducedMotion.matches?0:G.sx*.32,HOME_CAM_POS.y-9*rise,HOME_CAM_POS.z+5*rise);
+      camera.lookAt(0,0,HOME_CAM_LOOK.z+2*rise);
+    }
     knights.draw(reducedMotion.matches?0:G.t*marchMul,shown,G.sx,charge,0);
     let nr=0, ns=0;
     for(let i=0;i<G.enemies.length;i++){
@@ -1387,9 +1459,10 @@ function render(dt){
       const g=G.giants[gi];
       g.label.visible = showBattleLabels;
       g.label.position.x=0;
-      g.label.position.y=Math.min(g.fig.body.position.y*2+.5,7.4+Math.min(0,(g.z+24)*.36));
-      g.fig.body.position.z=-Math.max(0,g.flash)*3;
-      g.fig.body.material.color.setHex(g.flash>0 ? 0xffc6a1 : (isFrozen ? 0x9beeff : 0xffffff));
+      g.label.position.set(0,g.fig.height+.56,-1.22);
+      if(g.z<-23 && G.marchTime<1)g.label.visible=false;
+      g.fig.pose(camera,g.stride,reducedMotion.matches?0:g.weight,g.windup,g.strike);
+      g.fig.body.material.color.setHex(g.flash>.101 ? 0xffc6a1 : (isFrozen ? 0x9beeff : 0xffffff));
       g.flash -= dt;
     }
 
@@ -1422,7 +1495,7 @@ function clearQuiz(){
   document.body.classList.remove('cannon-firing','cannon-burst');
 }
 function offerQuiz(){
-  if(!cfg.quizSeconds || G.stagePhase!=='combat' || !G.total || G.t<G.quizNext || dragging ||
+  if(!cfg.quizSeconds || (G.giants[0]?.aimed && !G.giants[0].resolved) || G.stagePhase!=='combat' || !G.total || G.t<G.quizNext || dragging ||
       Math.abs(G.tx-G.sx)>.12 || G.t-G.lastGate<1.4 || G.enemies.length<3) return;
   if (G.magma.active){ G.magma.active = false; magmaGrp.visible = false; }
   const q=G.nextMath();
@@ -1499,7 +1572,9 @@ function quizTick(now,dt){
         if (G.giants.length > 0){
           for (let gi=0; gi<G.giants.length; gi++){
             const g=G.giants[gi];
-            g.z = Math.max(-34, g.z - 1.5);
+            const shove=Math.max(0,Math.min(2.2,g.baseZ+30));
+            g.baseZ-=shove;
+            g.z-=shove;
             g.grp.position.z = g.z;
             if (g.shielded){
               g.shielded = false;

@@ -3,17 +3,17 @@ function createMarch(scene,capacity){
   const T=THREE;
   const roadMaps=['trial/castle.webp','royal/ember.webp','royal/royal.webp']
     .map(src=>new T.TextureLoader().load(src));
-  const road=new T.Mesh(new T.PlaneGeometry(20,39).rotateX(-Math.PI/2),
+  const road=new T.Mesh(new T.PlaneGeometry(23.2,46).rotateX(-Math.PI/2),
     new T.ShaderMaterial({
-      transparent:true,depthWrite:false,
-      uniforms:{stone:{value:roadMaps[0]},distanceRun:{value:0},fade:{value:1}},
+      transparent:false,depthWrite:true,
+      uniforms:{stone:{value:roadMaps[0]},distanceRun:{value:0}},
       vertexShader:`varying vec2 vUv;
         void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader:`varying vec2 vUv;
-        uniform sampler2D stone; uniform float distanceRun,fade;
+        uniform sampler2D stone; uniform float distanceRun;
         void main(){
           float edge=abs(vUv.x-.5)*2.;
-          float run=vUv.y*39.+distanceRun;
+          float run=vUv.y*46.+distanceRun;
           vec2 tile=vec2(.5+(vUv.x-.5)*.52,.018+.22*abs(mod(run/6.,2.)-1.));
           vec3 paving=texture2D(stone,tile).rgb;
           float stripe=abs(edge-.78);
@@ -23,11 +23,11 @@ function createMarch(scene,capacity){
             if(stripe<.021 || gem<.36)paving=vec3(.95,.70,.25);
             if(gem<.21)paving=vec3(.05,.37,.55);
           }
-          float alpha=(1.-smoothstep(.79,1.,edge))*(1.-smoothstep(.64,.87,vUv.y));
-          gl_FragColor=vec4(paving,alpha*fade);
+          paving*=1.-.31*smoothstep(.81,1.,edge)-.19*smoothstep(.82,.94,vUv.y);
+          gl_FragColor=vec4(paving,1.);
         }`
     }));
-  road.position.set(0,-.055,-10.5);
+  road.position.set(0,-.055,-10);
   road.renderOrder=-10;
   scene.add(road);
 
@@ -83,7 +83,7 @@ function createMarch(scene,capacity){
     const u=road.material.uniforms;
     u.stone.value=roadMaps[game.stageIdx];
     u.distanceRun.value=reduced?0:game.distance;
-    u.fade.value=cinematic?0:phase==='advance'?Math.max(0,1-game.phaseT*.65):1;
+
     shots.material.map=trail[game.frenzyT>0?1:0];
     pin.scale.setScalar(1);
     shots.count=0;
