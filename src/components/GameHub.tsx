@@ -319,14 +319,14 @@ export default function GameHub() {
 
               <div className="game-card-body">
                 <div>
-                  <p className="game-subtitle text-amber-300">大門極速倍增 · 連破三道巨型城牆</p>
+                  <p className="game-subtitle text-amber-300">高空俯視戰場 · 帶領騎士攻城</p>
                   <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學大軍：攻城救公主</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  比較兩道數學門，帶領藍甲騎士攻破三座城堡，再護送公主平安返城！
+                  點選兵力較多的數學門，拖動軍隊避開巨人攻擊。攻破三座城堡，再護送公主平安返城！
                 </p>
                 <div className="game-tags" aria-label="玩法亮點">
-                  <span className="game-tag">巨人與公主插畫</span>
+                  <span className="game-tag">巨人迎戰</span>
                   <span className="game-tag">立體藍甲騎士</span>
                   <span className="game-tag">三道城牆激戰</span>
                   <span className="game-tag">月夜護送任務</span>

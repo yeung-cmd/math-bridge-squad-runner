@@ -69,7 +69,7 @@
     #menu .panel{width:min(600px,50vw);border:3px solid #ffdc92;box-shadow:0 6px 0 #93642e,0 18px 48px #06153080}
   }
 </style>
-<link rel="stylesheet" href="./royal/stage.css?v=3">
+<link rel="stylesheet" href="./royal/stage.css?v=4">
 </head>
 <body>
 <div id="vista" aria-hidden="true"><img src="./trial/castle.webp" alt=""><img alt=""></div>
@@ -90,8 +90,8 @@
 <div class="hud" id="buffBar" aria-live="polite" hidden></div>
 <div class="hud" id="score">正確 0 / 0</div>
 <button id="pauseBtn">❚❚</button>
-<div class="hud" id="dangerCue" hidden>⚠ 移出橙色區域</div>
-<div class="hud" id="hint">◀ 拖動軍隊到左／右，或直接點選門 ▶</div>
+<div class="hud" id="dangerCue" hidden>⚠ 左右拖動，避開橙色區域</div>
+<div class="hud" id="hint">點選兵力較多的門　｜　拖動閃避</div>
 <div class="hud" id="feedback"></div>
 <div id="stageBanner" role="status" aria-live="polite"></div>
 
@@ -110,7 +110,7 @@
       <span class="game-slot-badge">遊戲 03 · 3D 城堡攻堅</span>
     </div>
     <h1>數學大軍：攻城救公主</h1>
-    <p class="menu-lead">由外圍連破三道城牆，算出兩道門各有多少士兵，選士兵較多的一道，射倒各層巨人救出公主！</p>
+    <p class="menu-lead">點選兵力較多的數學門。見到橙色警示時，左右拖動軍隊閃避。擊倒巨人，攻入城堡救公主！</p>
     <div class="medal-shelf" id="medalShelf">🛡️ 尚未救出王國公主・準備攻城！</div>
     <div class="settings-grid">
       <div class="row"><div class="lab">數學題型</div>
@@ -157,7 +157,7 @@
       <img src="./royal/rose.webp" alt="王國公主">
     </div>
     <p class="story-text">公主被困在城堡最深處！請先打敗守在外圍的<strong>赤角巨魔</strong>，接著連破中城<strong>寒冰與聖翼雙巨人</strong>、內城<strong>熔岩／聖翼／暗夜巨王三巨頭</strong>，救出公主後，再循夜路護送佢返城！</p>
-    <p class="story-tip">攻城秘訣：多選令軍隊最多的數學門升級武器；中城擊碎「冰凍水晶」凍住雙巨人，內城左右閃避「熔岩滾球」，再用「答題大炮」擊破暗夜巨王紫罩！</p>
+    <p class="story-tip">點門選答案，連續答對三次可升級。橙色區域出現時，拖動軍隊避開。守住藍色防線，答對大炮題可擊退巨人！</p>
     <button class="big" id="storyGoBtn">全軍出擊！</button>
     <button class="story-sub" id="storyBackBtn">返回調整設定</button>
   </div>
@@ -200,11 +200,11 @@
 <script src="../shared/park-profile.js?v=4"></script>
 <script src="./escort.js?v=4"></script>
 <script src="../vendor/BufferGeometryUtils-r128.js"></script>
-<script src="./trial/knights.js?v=2"></script>
+<script src="./trial/knights.js?v=3"></script>
 <script src="./royal/stage.js?v=3"></script>
-<script src="./royal/bridge.js?v=1"></script>
-<script src="./royal/march.js?v=2"></script>
-<script src="./art.js?v=7"></script>
+<script src="./royal/bridge.js?v=2"></script>
+<script src="./royal/march.js?v=3"></script>
+<script src="./art.js?v=8"></script>
 <script src="./cannon.js?v=7"></script>
 <script>
 (() => {
@@ -250,12 +250,12 @@ document.querySelectorAll('.opts').forEach(g => {
 renderRescueShelf();
 
 const SPEEDS = {
-  easy:{ life:3.5, horde:54,  refill:2.8, hordeSpeed:0.58, enemySpeed:1.05, bossSpeed:0.145, bossHP:2400, heal:40 },
-  mid: { life:2.5, horde:92,  refill:5.2, hordeSpeed:0.78, enemySpeed:1.35, bossSpeed:0.155, bossHP:3000, heal:80 },
-  hard:{ life:2.0, horde:136, refill:9.5, hordeSpeed:0.96, enemySpeed:1.7,  bossSpeed:0.165, bossHP:3700, heal:120 }
+  easy:{ life:3.5, horde:54,  refill:2.8, hordeSpeed:0.58, enemySpeed:1.05, bossSpeed:0.145, bossHP:1550, heal:40 },
+  mid: { life:2.5, horde:92,  refill:5.2, hordeSpeed:0.78, enemySpeed:1.35, bossSpeed:0.155, bossHP:2100, heal:80 },
+  hard:{ life:2.0, horde:136, refill:9.5, hordeSpeed:0.96, enemySpeed:1.7,  bossSpeed:0.165, bossHP:2670, heal:120 }
 };
 const ENEMY_LIMIT=240;
-const FIRST_QUIZ_AT=6;
+const FIRST_QUIZ_AT=10;
 const QUIZ_GAP=[8,11];
 const R = (a,b) => a + Math.floor(Math.random()*(b-a+1));
 
@@ -429,7 +429,7 @@ const STAGES = [
     giants: [
       { fig: lavaFig,     name: '熔岩巨人', hpMul: 0.60, x: -1.55, z: -20.5 },
       { fig: wingFig,     name: '聖翼巨人', hpMul: 0.68, x: 1.55,  z: -24.8 },
-      { fig: overlordFig, name: '暗夜巨王', hpMul: 0.90, x: 0,     z: -29.0 }
+      { fig: overlordFig, name: '暗夜巨王', hpMul: 0.90, x: 0,     z: -29.1 }
     ]
   }
 ];
@@ -684,7 +684,7 @@ function updateSiegeBar(){
 function updateHud(){
   document.getElementById('lvl').textContent='武器：'+WEAPONS[G.level];
   document.getElementById('lvl').classList.toggle('crossbow',G.level>=2);
-  document.getElementById('score').textContent=`正確 ${G.good} / ${G.total}`;
+  document.getElementById('score').textContent=`正確 ${G.good} / ${G.total}`+(G.streak>=2?`　連對 ${G.streak}`:'');
   updateSiegeBar();
 }
 
@@ -712,9 +712,12 @@ function startStageCombat(stageIdx){
   G.props.forEach(p=>scene.remove(p.grp));
   G.props.length = 0;
   clearGate('L'); clearGate('R');
-  G.gates.L.wait = 0.8; G.gates.R.wait = 0.3;
+  G.gateWait=stageIdx===0 ? .9 : 1.65;
+  G.sx=G.tx=0; G.recoil=0; G.stageChoices=0;
+  G.roadLeft=15; G.cleared=0; G.volley=0;
+  G.magmaCD=14;
   G.propT = stageIdx >= 1 ? 4.5 : 6;
-  G.spawn = 0; G.marchTime=0; G.recoil=0; G.distance=0; G.wave=0;
+  G.spawn = 0; G.marchTime=0; G.wave=0;
 
   const st = STAGES[stageIdx];
   const S = G.S;
@@ -737,7 +740,7 @@ function startStageCombat(stageIdx){
     G.giants.push({
       fig: def.fig, name: def.name, grp, label: lbl,
       hp, max: hp, x, z: def.z, flash: 0,
-      baseZ:def.z, time:0, stepIndex:-1, slamAt:4.2, target:0, weight:0,
+      time:0, stepIndex:-1, slamAt:9.6, target:0, weight:0,
       windup:0, strike:0, pulse:0, stride:0,
       shielded: false, shieldTriggered: false, shieldTime: 0, shieldDmg: 0
     });
@@ -747,7 +750,7 @@ function startStageCombat(stageIdx){
   const opMode = activeOpMode();
   const choiceCount = (stageIdx===2 && cfg.mathMode!=='addsub') ? 3 : 2;
   G.nextMath = cannonQuestions(opMode==='addsub' ? 'addsub' : 'mul', cfg.range, choiceCount, stageIdx);
-  G.quizNext = G.t + 4.5;
+  G.quizNext = G.t + FIRST_QUIZ_AT;
 
   document.getElementById('lvlName').textContent = st.name;
   updateHud();
@@ -776,12 +779,12 @@ function newGame(startStage = 0){
     t:0, army:startArmy, maxArmy:startArmy, sx:0, tx:0,
     level: Math.min(2, startStage), volley:0, spawn:0, log:[], good:0, total:0,
     quizNext:FIRST_QUIZ_AT, quizLog:[], lastGate:-10, nextMath:null,
-    enemies:[], props:[], propT:6, giants:[], over:false, zone:'C',
+    enemies:[], props:[], propT:6, giants:[], over:false, streak:0,
     freezeT:0, rallyT:0, frenzyT:0, iceCD:7.5, rallyCD:8.5, magmaCD:6.5, blessCD:9.0,
     iceWall:{active:false, x:0, z:-18, hp:0},
     magma:{active:false, phase:'warn', t:0, x:0, z:-18, startZ:-18, hit:false},
     blessing:{active:false, x:0, z:-28, hp:24},
-    gates:{ L:{g:null,mesh:null,age:0,wait:0.8, born:0}, R:{g:null,mesh:null,age:0,wait:0.3, born:0} }
+    gates:{L:{},R:{}}
   };
   G.armyLabel=textSprite(String(startArmy),{size:110,h:1.65,minChars:4,stroke:'#051838'}); scene.add(G.armyLabel);
 
@@ -792,8 +795,42 @@ function spawnGate(side){
   const other = G.gates[side==='L'?'R':'L'].g;
   const g=genGate(other);
   const m=makeGateMesh(g,side);
-  m.grp.position.set(SIDES[side].x, 0.6, GATE_Z-14); scene.add(m.grp);
-  Object.assign(G.gates[side], {g, mesh:m, age:0, z:GATE_Z-14, born:G.t});
+  m.grp.position.set(SIDES[side].x,.6,GATE_Z+G.roadLeft-6);
+  scene.add(m.grp);
+  Object.assign(G.gates[side],{g,mesh:m});
+}
+function closePair(seconds){
+  clearGate('L');clearGate('R');
+  G.gateWait=seconds;
+}
+function dodging(){
+  const lead=G.giants[0];
+  return G.magma.active || (lead?.aimed && !lead.resolved);
+}
+function gateStep(dt){
+  if(dodging())return;
+  if(!G.gates.L.g){
+    G.gateWait-=dt;
+    if(G.gateWait>0)return;
+    const lead=G.giants[0];
+    const untilSlam=lead.slamAt-lead.time;
+    // Leave time to read a new pair before the next warning.
+    if(untilSlam>0 && untilSlam<2.9)return;
+    if(G.stageIdx===2 && G.magmaCD<1.7 && untilSlam>4.6 && G.giants.some(g=>g.name==='熔岩巨人'))return;
+    spawnGate('L');spawnGate('R');
+    G.gateAge=0;
+  }
+  G.gateAge+=dt;
+  const entry=reducedMotion.matches?1:Math.min(1,G.gateAge/.28);
+  const remaining=1-Math.max(0,G.gateAge-.28)/G.S.life;
+  if(remaining<=0){closePair(.45);return}
+  for(const {mesh} of Object.values(G.gates)){
+    mesh.grp.position.z=GATE_Z+G.roadLeft-6*(1-entry)**2;
+    mesh.grp.scale.setScalar(1+G.roadLeft*.014);
+    mesh.bar.scale.x=remaining;
+    mesh.bar.position.x=-1.7*(1-remaining);
+    mesh.bar.material.color.setHex(remaining<.35?0xff5a3a:0xffd23f);
+  }
 }
 let fbTimer=null;
 function feedback(text, good){
@@ -801,27 +838,29 @@ function feedback(text, good){
   clearTimeout(fbTimer); fbTimer=setTimeout(()=>{ el.style.opacity=0; }, 1300);
 }
 function chooseGate(side){
-  const s=G.gates[side]; if(!s.g || s.z < GATE_Z-3) return;
+  const s=G.gates[side];
+  if(!s.g || dodging() || quiz || paused || !running || G.stagePhase!=='combat')return;
   const o=G.gates[side==='L'?'R':'L'];
   const before=G.army, raw=apply(before,s.g), after=gateResult(before,s.g);
-  const alternative = o.g && o.z > GATE_Z-3 ? gateResult(before,o.g) : null;
-  const best = alternative === null ? after >= before : after >= alternative;
+  const alternative=gateResult(before,o.g);
+  const best=after>=alternative;
   const better = alternative !== null && alternative > after ? alternative : null;
   G.lastGate=G.t;
-  G.total++; if(best) G.good++;
+  G.total++; G.stageChoices++; if(best) G.good++;
+  G.streak=best?G.streak+1:0;
   G.army=after; G.maxArmy=Math.max(G.maxArmy,G.army);
   const line=`${before} ${gText(s.g)} ＝ ${raw}`;
   const adjusted = raw === after ? '' : `（實際兵力 ${after} 人）`;
-  const comparison = alternative === null ? '' : `；另一道門 ${before}${gText(o.g)}，實得 ${alternative} 人`;
+  const comparison = `；另一道門 ${before}${gText(o.g)}，實得 ${alternative} 人`;
   G.log.push({line:line+adjusted+comparison,best});
-  const wx=SIDES[side].x;
-  floatText(line.replace(/ /g,''), Math.max(-4.2,Math.min(4.2,wx)), 4.4, GATE_Z, {size:110,h:1.5,color:'#fff',stroke:GATE_COL[s.g.label?'g':s.g.op][2],life:1.1,vy:2.2});
-  burst(wx,2,GATE_Z, s.g.op==='−'?0xff8a80:0xffd23f, 22, 6);
+  const wx=SIDES[side].x, gateZ=s.mesh.grp.position.z;
+  floatText(line.replace(/ /g,''), Math.max(-4.2,Math.min(4.2,wx)), 4.4, gateZ, {size:110,h:1.5,color:'#fff',stroke:GATE_COL[s.g.label?'g':s.g.op][2],life:1.1,vy:2.2});
+  burst(wx,2,gateZ, s.g.op==='−'?0xff8a80:0xffd23f, 22, 6);
   if (best){
     progressMission(0);
     feedback(alternative===after ? '兩道門的兵力相同' : `✓ 可得 ${after} 人`, true);
     beep(660,0.1); setTimeout(()=>beep(880,0.12),90);
-    if (G.good%5===0 && G.level<4){ G.level++; floatText('攻擊力 +20%',Math.max(-4,Math.min(4,G.sx)),3.4,L.SQUAD_Z,{size:96,h:1.4,color:'#ffd23f',stroke:'#8a3b00',life:1.6}); }
+    if (G.streak%3===0 && G.level<4){ G.level++; floatText('連對三題！升級！',Math.max(-4,Math.min(4,G.sx)),3.4,L.SQUAD_Z,{size:96,h:1.4,color:'#ffd23f',stroke:'#8a3b00',life:1.6}); }
   } else {
     feedback(better !== null ? `另一道門可得 ${better} 人` : '士兵減少了！', false);
     beep(200,0.2,'sawtooth',0.04);
@@ -832,13 +871,9 @@ function chooseGate(side){
       floatText(`${front.name}回復 +${G.S.heal}`, front.x, 7.4, front.z, {size:90,h:1.25,color:'#ff6b6b',stroke:'#4a0000',life:1.4});
     }
   }
-  clearGate(side); s.wait=0.5;
+  closePair(1.25);
   updateHud();
 }
-function expireGate(side){
-  const s=G.gates[side]; burst(SIDES[side].x,2,s.z,0xaaaaaa,8,3); clearGate(side); s.wait=0.35;
-}
-
 function spawnProp(type){
   const grp=new THREE.Group(); let hp;
   if (type==='barrel'){
@@ -900,12 +935,9 @@ function eliminateGiant(idx){
   beep(150, 0.25, 'sawtooth', 0.08);
   updateSiegeBar();
   if (G.giants.length > 0){
+    if(idx===0)G.giants[0].slamAt=G.giants[0].time+5;
     showBanner(`擊倒 ${g.name}！後排 ${G.giants[0].name} 逼近！`, 2200);
-  } else if (G.stageIdx < 2) {
-    beginAdvance();
-  } else {
-    beginRescue();
-  }
+  } else beginAdvance();
 }
 
 function breakProp(p){
@@ -944,17 +976,12 @@ function beginAdvance(){
   clearGate('L'); clearGate('R');
   G.props.forEach(p=>scene.remove(p.grp)); G.props.length=0;
   for (const a of arrows) a.on=false;
-  for (let i=0; i<G.enemies.length; i+=Math.max(1,Math.ceil(G.enemies.length/12))){
-    const e=G.enemies[i]; burst(e.x, 0.9, e.z, 0xffe066, 3, 5);
-  }
-  G.enemies.length = 0;
-
-
-  playWallBreach();
-  showBanner(G.stageIdx===0 ? '攻破外城牆！全軍推進中城甕城！' : '攻破中城牆！殺入內城拯救公主！', 2500);
+  // Send the survivors back through the gate before our formation enters.
+  G.recoil=0;
+  showBanner(['攻破外城！全軍進入中城','攻破中城！全軍進入內城','攻破內城！救出公主'][G.stageIdx],2100);
 
   const minArmy = Math.round(cfg.range * 1.5);
-  if (G.army < minArmy){
+  if (G.stageIdx<2 && G.army < minArmy){
     const add = minArmy - G.army;
     G.army = minArmy; G.maxArmy = Math.max(G.maxArmy, G.army);
     floatText(`破城援軍 +${add}`, 0, 4.2, L.SQUAD_Z, {size:96,h:1.4,color:'#9efffa',stroke:'#0c3f58',life:1.8});
@@ -968,11 +995,19 @@ function beginAdvance(){
 
 function stepAdvance(dt){
   G.t += dt; G.phaseT += dt;
-  const dur = 2.5;
+  const dur = 3.15;
   const p = Math.min(1, G.phaseT / dur);
   const reveal=Math.max(0,(p-.8)*5);
   stageArt.display(G.stageIdx,reveal*reveal*(3-2*reveal));
-  G.distance+=dt*7;
+  for(const e of G.enemies){
+    e.x+=Math.sign(e.x||1)*dt*5;
+    e.z-=dt*11;
+  }
+  G.enemies=G.enemies.filter(e=>Math.abs(e.x)<10.8 && e.z>-29);
+  if(G.phaseT-dt<.8 && G.phaseT>=.8){
+    playWallBreach();
+    burst(0,2,-28,0xffcd48,42,7);
+  }
   G.tx = 0; G.sx += (0 - G.sx) * Math.min(1, dt * 8);
   if (!reducedMotion.matches){
     const swoop = Math.sin(p * Math.PI);
@@ -980,7 +1015,9 @@ function stepAdvance(dt){
     lookTmp.set(0, 0, HOME_CAM_LOOK.z - 6 * swoop);
     camera.lookAt(lookTmp);
   }
-  if (p >= 1) startStageCombat(G.stageIdx + 1);
+  if (p >= 1){
+    if(G.stageIdx===2)beginRescue();else startStageCombat(G.stageIdx+1);
+  }
 }
 
 function beginRescue(){
@@ -1049,21 +1086,48 @@ const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), plane=new THREE.Plane(
 let dragging=false, dragStartX=0, dragStartTx=0;
 function setRay(cx,cy){ const r=canvas.getBoundingClientRect(); ndc.set((cx-r.left)/r.width*2-1, 1-(cy-r.top)/r.height*2); ray.setFromCamera(ndc,camera); }
 function worldXAt(cx,cy){ setRay(cx,cy); return ray.ray.intersectPlane(plane,hit) ? hit.x : 0; }
-canvas.addEventListener('pointerdown',e=>{
-  if(!G || !running || paused || quiz || G.stagePhase!=='combat') return;
-  document.getElementById('hint').style.display='none';
+// Select on release. A drag that starts over a door is still just movement.
+let press=null;
+function gateAt(e){
+  if(dodging())return null;
   setRay(e.clientX,e.clientY);
-  for (const side of ['L','R']){ const s=G.gates[side]; if(!s.mesh) continue;
-    if (ray.intersectObject(s.mesh.grp,true).length){ G.tx = SIDES[side].x; chooseGate(side); return; } }
-  dragging=true; dragStartX=worldXAt(e.clientX,e.clientY); dragStartTx=G.tx; canvas.setPointerCapture(e.pointerId);
+  for(const [side,gate] of Object.entries(G.gates)){
+    if(gate.mesh && ray.intersectObject(gate.mesh.grp,true).length)return side;
+  }
+  return null;
+}
+function canControl(){return G && running && !paused && !quiz && G.stagePhase==='combat'}
+canvas.addEventListener('pointerdown',e=>{
+  if(!canControl() || !e.isPrimary)return;
+  $('hint').style.display='none';
+  const side=gateAt(e);
+  press={id:e.pointerId,x:e.clientX,y:e.clientY,side,mesh:side&&G.gates[side].mesh};
+  dragging=true;dragStartX=worldXAt(e.clientX,e.clientY);dragStartTx=G.tx;
+  canvas.setPointerCapture(e.pointerId);
 });
-canvas.addEventListener('pointermove',e=>{ if(!dragging || !G || paused || quiz || G.stagePhase!=='combat') return; const x=worldXAt(e.clientX,e.clientY); G.tx=Math.max(-6.8,Math.min(6.8, dragStartTx+(x-dragStartX)*1.1)); });
-const endDrag=()=>{dragging=false;}; canvas.addEventListener('pointerup',endDrag); canvas.addEventListener('pointercancel',endDrag);
-addEventListener('keydown',e=>{ if(!G || !running || paused || quiz || G.stagePhase!=='combat') return; if(e.key==='ArrowLeft') G.tx=Math.max(-6.8,G.tx-3); if(e.key==='ArrowRight') G.tx=Math.min(6.8,G.tx+3); });
+canvas.addEventListener('pointermove',e=>{
+  if(!dragging || press?.id!==e.pointerId || !canControl())return;
+  if(Math.hypot(e.clientX-press.x,e.clientY-press.y)>9)press.moved=true;
+  if(press.moved)G.tx=THREE.MathUtils.clamp(dragStartTx+(worldXAt(e.clientX,e.clientY)-dragStartX)*1.1,-6.8,6.8);
+});
+function endDrag(e){
+  if(e.pointerId!==press?.id)return;
+  const {side,moved,mesh}=press;
+  if(e.type==='pointerup' && dragging && canControl() && side && !moved &&
+     mesh===G.gates[side].mesh && gateAt(e)===side)chooseGate(side);
+  dragging=false;press=null;
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,endDrag);
+addEventListener('keydown',e=>{
+  if(!canControl())return;
+  if(e.key==='ArrowLeft')G.tx=Math.max(-6.8,G.tx-3);
+  if(e.key==='ArrowRight')G.tx=Math.min(6.8,G.tx+3);
+  if(!e.repeat && (e.key==='1'||e.key==='2'))chooseGate(e.key==='1'?'L':'R');
+});
 
 // ---------------- 戰鬥主循環 ----------------
 function formationAdvance(){
-  return reducedMotion.matches ? .53 : .53-.85*Math.exp(-G.marchTime*1.25)-G.recoil*.46;
+  return .53-G.roadLeft/3.105-(reducedMotion.matches?0:G.recoil*.46);
 }
 function squadRadius(){ return 0.31*Math.sqrt(Math.min(G.army,160))+0.35; }
 function fire(dt){
@@ -1078,11 +1142,11 @@ function fire(dt){
     // 齊射由前排散開，兩側選門時仍然向中路進攻。
     const lane=(k+.5)/n-.5;
     const boss=G.giants[0];
-    const spread=Math.min(8.8,shown*.94);
+    const spread=Math.min(9,shown*.95);
     a.on=true;
     a.x=G.sx*.74+lane*spread;
     a.y=1.5;
-    a.z=5.1-Math.min(4,Math.floor((shown-1)/(shown<=20?6:10))*.85);
+    a.z=2.22;
     a.z-=3.105*formationAdvance();
     const aim=(boss?.x??0)+lane*3.8;
     a.visible=n<=14 || Math.floor(k*14/n)!==Math.floor((k-1)*14/n);
@@ -1091,31 +1155,29 @@ function fire(dt){
   }
   if (Math.random()<0.5) beep(900+Math.random()*200,0.03,'triangle',0.012);
 }
-// The siege timer and the forward strides are separate. A lunge cannot
-// end a round early, but collisions follow the moving body.
+// Feet, hits and the loss line share one coordinate. Only quiz rewards move a giant back.
 function stepGiant(g,index,dt){
   const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
   g.time+=dt;
-  g.baseZ+=G.S.bossSpeed*dt;
+
   const lead=index===0, clock=g.time-g.slamAt;
   const previous=g.z;
   if(lead && clock>=-1.12 && !g.aimed){
     g.aimed=true;
+    closePair(.6);
     g.target=G.sx*.74;
     $('dangerCue').hidden=false;
     beep(158,.28,'sine',.06);
   }
   g.windup=lead?ease((clock+1.12)/.88)*(1-ease((clock+.23)/.23)):0;
   g.strike=lead?ease((clock+.23)/.23)*(1-ease(clock/.64)):0;
-  const approach=Math.max(0,g.time-index*.48);
-  const progress=Math.min(1,approach/3.35);
-  const lunge=lead?ease((clock+.53)/.53)*(1-ease((clock-.75)/1.8)):0;
-  const advance=(.87*progress+.13*ease(progress))*(8-index*.6);
-  const rest=Math.min(-13.3,g.baseZ+advance);
-  // On the last stretch, close the remaining gap to the loss line visibly.
-  const finish=ease((g.baseZ+8.3)/2.8);
-  g.z=THREE.MathUtils.lerp(rest+lunge*4.6,L.EXIT-1.5,finish);
-  if(index>0)g.z=Math.min(g.z,G.giants[index-1].z-4.3);
+  // Close fast from the gate, then take shorter steps and plant the front foot on impact.
+  const speed=g.z < -16.5 ? 1.45 : G.S.bossSpeed*.58;
+  const stepSize=g.hasStruck ? .86 : 1.65;
+  const lunge=ease((clock+.53)/.53)-ease((clock-dt+.53)/.53);
+  const walking=g.aimed && !g.resolved ? 0 : speed*dt;
+  const limit=lead ? Infinity : G.giants[index-1].z-4.3;
+  g.z=Math.max(previous,Math.min(limit,previous+walking+(lead?stepSize*lunge:0)));
   const pace=Math.abs(g.z-previous)/dt;
   g.weight=Math.min(1,pace*.35+.14);
   g.stride+=dt*(1.8+g.weight*2.2);
@@ -1127,7 +1189,7 @@ function stepGiant(g,index,dt){
     g.stepIndex=foot;
   }
   if(lead && clock>=0 && !g.landed){
-    g.landed=true;
+    g.landed=g.hasStruck=true;
     g.originX=g.x;g.originZ=g.z+2;
     march.impact(g.x,1,g.originZ,4.5);
     if(!reducedMotion.matches)burst(g.x,.3,g.originZ,0xff9b31,24,7);
@@ -1139,51 +1201,45 @@ function stepGiant(g,index,dt){
     $('dangerCue').hidden=true;
     if(Math.abs(g.target-G.sx*.74)<2.15){
       G.recoil=1;
+      const loss=Math.min(G.army-1,8,Math.ceil(G.army*.05));
+      G.army-=loss;
       march.impact(g.target,1,L.SQUAD_Z,2.8);
+      floatText(loss>0 ? '中招！兵力 −'+loss : '中招！',g.target,3.5,L.SQUAD_Z,{size:90,h:1.3,color:'#ffcfaf',stroke:'#662302',life:1.35});
+    }else{
+      floatText('✓ 避開衝擊！',G.sx*.74,3.5,L.SQUAD_Z,{size:90,h:1.3,color:'#9efffa',stroke:'#0c3f58',life:1.35});
+      beep(880,.1,'sine',.04);
     }
   }
   if(clock>2.65 || !lead){
-    g.slamAt=g.time+(lead?4.3:3.4);
+    g.slamAt=g.time+(lead?7.35:4.9);
     g.aimed=g.landed=g.resolved=false;
   }
 }
 function step(dt){
-  const protectedTime=!!quiz;
-  if (protectedTime) dt*=.25;
+  if (quiz)return;
   const S=G.S; G.t+=dt;
   if(G.marchTime<2.75 && G.marchTime+dt>=2.75)$('hint').style.display='none';
   G.marchTime+=dt;
   G.recoil=Math.max(0,G.recoil-1.8*dt);
-  G.distance+=dt*1.85;
+  // Travel along fixed stonework. Clearing the vanguard wins the final three units.
+  const approach=Math.max(0,1-G.marchTime/8);
+  const contested=3*Math.max(0,1-G.cleared/15-G.marchTime/16);
+  G.roadLeft=Math.max(G.roadLeft-dt*3.2,12*approach+contested);
   const st = STAGES[G.stageIdx];
 
-  if (!protectedTime){
-    if (G.freezeT > 0){
-      G.freezeT = Math.max(0, G.freezeT - dt);
-      if (G.freezeT === 0) document.body.classList.remove('frost-active');
-    }
-    if (G.rallyT > 0) G.rallyT = Math.max(0, G.rallyT - dt);
-    if (G.frenzyT > 0){
-      G.frenzyT = Math.max(0, G.frenzyT - dt);
-      if (G.frenzyT === 0) document.body.classList.remove('frenzy-active');
-    }
-
+  if (G.freezeT > 0){
+    G.freezeT = Math.max(0, G.freezeT - dt);
+    if (G.freezeT === 0) document.body.classList.remove('frost-active');
+  }
+  if (G.rallyT > 0) G.rallyT = Math.max(0, G.rallyT - dt);
+  if (G.frenzyT > 0){
+    G.frenzyT = Math.max(0, G.frenzyT - dt);
+    if (G.frenzyT === 0) document.body.classList.remove('frenzy-active');
   }
 
   G.sx += (G.tx-G.sx)*Math.min(1,dt*10);
-  if (!protectedTime) {
-    fire(dt);
-    for (const side of ['L','R']){ const s=G.gates[side];
-      if (!s.g){ s.wait-=dt; if (s.wait<=0) spawnGate(side); continue; }
-      s.z += (GATE_Z - s.z)*Math.min(1,dt*7); s.mesh.grp.position.z=s.z;
-      if (s.z > GATE_Z-3){ s.age+=dt; const k=Math.max(0,1-s.age/S.life);
-        s.mesh.bar.scale.x=Math.max(0.001,k); s.mesh.bar.position.x=-1.7*(1-k);
-        s.mesh.bar.material.color.setHex(k<0.35?0xff5a3a:0xffd23f);
-        if (s.age>=S.life){ expireGate(side); } }
-    }
-    const zone = G.sx < -3.9 ? 'L' : G.sx > 3.9 ? 'R' : 'C';
-    if (zone!==G.zone){ if (zone!=='C') chooseGate(zone); G.zone=zone; }
-  }
+  fire(dt);
+  gateStep(dt);
 
   // 城門先出前鋒，後續各排按難度分批離城。
   const target=Math.min(ENEMY_LIMIT-6,Math.round(S.horde*st.hordeMul));
@@ -1208,7 +1264,7 @@ function step(dt){
     if (p.z > L.EXIT){ scene.remove(p.grp); G.props.splice(i,1); } }
 
   // 第二、三層巨人與戰場技能
-  if (!protectedTime && G.stageIdx >= 1){
+  if (G.stageIdx >= 1){
     const frost = G.giants.find(g => g.name === '寒冰巨人');
     if (G.iceWall.active){
       if (frost) G.iceWall.z = Math.min(frost.z + 3.6, -5.0);
@@ -1243,7 +1299,7 @@ function step(dt){
     }
   }
 
-  if (!protectedTime && G.stageIdx === 2){
+  if (G.stageIdx === 2){
     const lava = G.giants.find(g => g.name === '熔岩巨人');
     if (G.magma.active){
       if (G.magma.phase === 'warn'){
@@ -1259,7 +1315,7 @@ function step(dt){
         magmaGrp.userData.ball.position.z = G.magma.z - G.magma.startZ;
         magmaGrp.userData.ball.rotation.x += dt * 7.5;
         if (!G.magma.hit && G.magma.z >= L.SQUAD_Z - 1.4 && G.magma.z <= L.SQUAD_Z + 1.4 &&
-            Math.abs(G.sx - G.magma.x) < squadRadius() + 1.05){
+            Math.abs(G.sx*.74 - G.magma.x) < Math.min(3.6,squadRadius()+1.05)){
           G.magma.hit = true;
           const loss = Math.min(Math.max(4, Math.round(G.army * 0.14)), 20);
           const nextArmy = G.army > 8 ? Math.max(5, G.army - loss) : Math.max(1, G.army - 2);
@@ -1280,8 +1336,9 @@ function step(dt){
       }
     } else if (lava && G.freezeT <= 0){
       G.magmaCD -= dt;
-      if (G.magmaCD <= 0){
-        G.magmaCD = 9.5;
+      if (G.magmaCD <= 0 && !dodging() && G.giants[0].slamAt-G.giants[0].time>4.6){
+        closePair(.55);
+        G.magmaCD = 10;
         const lanes = [-4.0, 0, 4.0];
         let laneX = lanes[R(0, 2)];
         if (Math.random() < 0.55){
@@ -1337,12 +1394,12 @@ function step(dt){
   // 多造型巨人前後列陣推進（冰封期間靜止）
   for (let gi=0; gi<G.giants.length; gi++){
     const g=G.giants[gi];
-    if(!protectedTime && G.freezeT<=0)stepGiant(g,gi,dt);
-    if (gi>0) g.z = Math.min(g.z, G.giants[gi-1].z - 4.3);
-    if(G.giants.length===1 && !protectedTime && G.freezeT<=0)g.x*=Math.exp(-dt*1.7);
+    if(G.freezeT<=0)stepGiant(g,gi,dt);
+
+    if(G.giants.length===1 && G.freezeT<=0)g.x*=Math.exp(-dt*1.7);
     g.grp.position.set(g.x, 0, g.z);
     g.grp.rotation.y=THREE.MathUtils.clamp(Math.atan2(G.sx*.74-g.x,L.SQUAD_Z-g.z),-.43,.43);
-    if (g.baseZ > L.EXIT - 1.5) return endGame(false);
+    if (g.z >= L.EXIT - 1.5) return endGame(false);
   }
 
   // 敵兵推進（冰封靜止／聖翼號令 1.45 倍速）
@@ -1360,15 +1417,14 @@ function step(dt){
     }
     else { e.z += S.enemySpeed*spdScale*dt*0.7; }
     if (e.z >= L.EXIT) {
-      const dx=G.sx-e.x, dz=L.SQUAD_Z-e.z, d=Math.hypot(dx,dz)||1;
+      const dx=G.sx*.74-e.x, dz=L.SQUAD_Z+G.roadLeft-e.z, d=Math.hypot(dx,dz)||1;
       e.x+=dx/d*S.enemySpeed*spdScale*dt*0.9; e.z+=dz/d*S.enemySpeed*spdScale*dt*0.3;
-      if (!protectedTime && d < rad+0.3){ G.enemies.splice(i,1); G.army-=1; burst(e.x,0.8,e.z,0xffffff,6,3); beep(180,0.06,'sawtooth',0.03); continue; }
+      if (d < rad+0.3){ G.enemies.splice(i,1); G.army-=1; burst(e.x,0.8,e.z,0xffffff,6,3); beep(180,0.06,'sawtooth',0.03); continue; }
     }
-    if (e.z > L.SQUAD_Z+6) G.enemies.splice(i,1);
+    if (e.z > L.SQUAD_Z+G.roadLeft+6) G.enemies.splice(i,1);
   }
 
   // 箭矢命中檢查
-  if (protectedTime) return;
   const dmg=1+G.level*0.25;
   for (const a of arrows){ if(!a.on) continue;
     const from=a.z;
@@ -1396,7 +1452,7 @@ function step(dt){
     let hitE=-1;
     for (let i=0;i<G.enemies.length;i++){ const e=G.enemies[i]; if (Math.abs(e.x-a.x)<0.46 && e.z>=a.z-.4 && e.z<=from+.4){ hitE=i; break; } }
     if (hitE>=0){ const e=G.enemies[hitE]; a.on=false; e.hp-=dmg; march.impact(e.x,1.05,e.z);
-      if (e.hp<=0){ G.enemies.splice(hitE,1); burst(e.x,0.8,e.z,e.kind==='shield'?0x9ec8ff:0xffe066,6,3.5); }
+      if (e.hp<=0){ G.cleared++; G.enemies.splice(hitE,1); burst(e.x,0.8,e.z,e.kind==='shield'?0x9ec8ff:0xffe066,6,3.5); }
       else if (e.kind==='shield'){ burst(e.x,0.95,e.z,0xcbe7ff,2,2.5); }
       continue; }
     for (let gi=0; gi<G.giants.length; gi++){
@@ -1419,15 +1475,16 @@ function render(dt){
     const shown=Math.min(G.army,160);
     const marchMul = G.stagePhase==='combat' ? 1 : 1.75;
     const isFrozen = G.freezeT > 0;
-    const advance=G.stagePhase==='advance' ? Math.min(1,G.phaseT/2.5) : 0;
-    const charge=formationAdvance()+(reducedMotion.matches?0:advance*10.05);
+    const advance=G.stagePhase==='advance' ? Math.min(1,G.phaseT/3.15) : 0;
+    const charge=formationAdvance()+advance*(11.2+G.roadLeft/3.105);
     bridge(G,reducedMotion.matches);
     if(G.stagePhase==='combat' && quiz?.phase!=='shot'){
-      const rise=reducedMotion.matches?0:Math.max(0,1-G.marchTime/2.2)**2;
-      camera.position.set(reducedMotion.matches?0:G.sx*.32,HOME_CAM_POS.y-9*rise,HOME_CAM_POS.z+5*rise);
-      camera.lookAt(0,0,HOME_CAM_LOOK.z+2*rise);
+      // Zoom about the far arch. Paving, parapets, gates and both armies stay in world space.
+      const scale=1+G.roadLeft/32.65;
+      camera.position.set(0,HOME_CAM_POS.y*scale,-30+(HOME_CAM_POS.z+30)*scale);
+      camera.lookAt(0,0,-30+(HOME_CAM_LOOK.z+30)*scale);
     }
-    knights.draw(reducedMotion.matches?0:G.t*marchMul,shown,G.sx,charge,0);
+    knights.draw(reducedMotion.matches?0:G.t*marchMul,G.stagePhase==='rescue'?0:shown,G.sx,charge,0);
     let nr=0, ns=0;
     for(let i=0;i<G.enemies.length;i++){
       const e=G.enemies[i];
@@ -1458,7 +1515,6 @@ function render(dt){
     for (let gi=0; gi<G.giants.length; gi++){
       const g=G.giants[gi];
       g.label.visible = showBattleLabels;
-      g.label.position.x=0;
       g.label.position.set(0,g.fig.height+.56,-1.22);
       if(g.z<-23 && G.marchTime<1)g.label.visible=false;
       g.fig.pose(camera,g.stride,reducedMotion.matches?0:g.weight,g.windup,g.strike);
@@ -1468,7 +1524,7 @@ function render(dt){
 
 
     setSpriteText(G.armyLabel,String(G.army));
-    G.armyLabel.position.set(G.sx*.74, 3.25, 1.48-charge*3.1);
+    G.armyLabel.position.set(G.sx*.74, 3.25, .75-charge*3.105);
     for(const side of ['L','R']){
       const gate=G.gates[side].mesh;
       if(gate)gate.grp.visible=showBattleLabels;
@@ -1495,9 +1551,9 @@ function clearQuiz(){
   document.body.classList.remove('cannon-firing','cannon-burst');
 }
 function offerQuiz(){
-  if(!cfg.quizSeconds || (G.giants[0]?.aimed && !G.giants[0].resolved) || G.stagePhase!=='combat' || !G.total || G.t<G.quizNext || dragging ||
-      Math.abs(G.tx-G.sx)>.12 || G.t-G.lastGate<1.4 || G.enemies.length<3) return;
-  if (G.magma.active){ G.magma.active = false; magmaGrp.visible = false; }
+  if(!cfg.quizSeconds || dodging() || G.gates.L.g || G.roadLeft>.01 || G.stagePhase!=='combat' || !G.stageChoices || G.t<G.quizNext || dragging ||
+      Math.abs(G.tx-G.sx)>.12 || G.t-G.lastGate<1.1 || G.enemies.length<3) return;
+  G.gateWait=.65;
   const q=G.nextMath();
   quiz={q,shieldQuestion:G.giants.some(g=>g.shielded),phase:'question',remaining:cfg.quizSeconds,deadline:null,age:0};
   $('quizHeading').textContent = G.giants.some(g=>g.shielded) ? '破盾答題大炮' : '答題大炮';
@@ -1572,9 +1628,7 @@ function quizTick(now,dt){
         if (G.giants.length > 0){
           for (let gi=0; gi<G.giants.length; gi++){
             const g=G.giants[gi];
-            const shove=Math.max(0,Math.min(2.2,g.baseZ+30));
-            g.baseZ-=shove;
-            g.z-=shove;
+            g.z=Math.min(g.z,Math.max(-29.1,g.z-2.2));
             g.grp.position.z = g.z;
             if (g.shielded){
               g.shielded = false;
@@ -1628,7 +1682,7 @@ function loop(now){
   }
   if (G && running && !paused && !G.over) {
     if (G.stagePhase==='combat'){
-      if(quiz?.phase!=='shot') step(dt);
+      step(dt);
       if(running && G.stagePhase==='combat') quizTick(now,dt);
     } else if (G.stagePhase==='advance'){
       stepAdvance(dt);
