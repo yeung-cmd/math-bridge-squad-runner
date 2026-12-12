@@ -835,8 +835,8 @@ function createQuizCannon(scene, camera) {
       const side = bx >= 0 ? 1 : -1;
       const fireProgress = clamp((age - FIRE_START) / (FIRE_END - FIRE_START), 0, 1);
       const eyeX = clamp(bx * 0.45 + side * 2.1 + tmpAim.x * 0.22, -5.2, 5.2);
-      const eyeY = 4.65;
-      const eyeZ = bz + 6.4 - 1.25 * fireProgress;
+      const eyeY = 32;
+      const eyeZ = bz + 10.8 - 1.25 * fireProgress;
 
       eye.set(eyeX, eyeY, eyeZ);
       if (age >= FIRE_START && age <= FIRE_END + 0.15) {
@@ -847,7 +847,7 @@ function createQuizCannon(scene, camera) {
         eye.y += shakeEnv * 0.13 * Math.sin(age * 83 + 1.1);
       }
 
-      focus.set(tmpAim.x * 0.48, 1.15, Math.min(-6.5, tmpAim.z * 0.72 - 2.0));
+      focus.set(tmpAim.x * 0.48, 1.15, -9.2);
       const blend = smooth(age, 0, 0.26) * (1 - smooth(age, 2.38, FINISH));
       shotCamera.position.copy(eye);
       shotCamera.lookAt(focus);

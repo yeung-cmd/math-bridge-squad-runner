@@ -9,7 +9,7 @@ function royalStage(scene) {
     return t;
   };
   const arch=load('trial/arch.webp');
-  const archGeometry=new THREE.PlaneGeometry(6.3,5.6);
+  const archGeometry=new THREE.PlaneGeometry(7.1,6.35);
   const frames=[false,true].map(green=>{
     const material=new THREE.MeshBasicMaterial({map:arch,transparent:true,alphaTest:.28,toneMapped:false,side:THREE.DoubleSide});
     if(green){
@@ -26,7 +26,7 @@ function royalStage(scene) {
   const under=new THREE.MeshBasicMaterial({color:0x15284b});
   function gate(side,lab){
     const grp=new THREE.Group(),panel=new THREE.Mesh(archGeometry,frames[side==='R'?1:0]);
-    grp.rotation.x=-.43;
+    grp.rotation.x=-.95;
     panel.position.y=2.7;
     const bar=new THREE.Mesh(tracks,new THREE.MeshBasicMaterial({color:0xffd23f}));
     const track=new THREE.Mesh(tracks,under);
@@ -54,13 +54,5 @@ function royalStage(scene) {
     }
     layers[1].style.opacity=String(progress);
   }
-  const passage=document.getElementById('passage');
-  function open(time,phase,advance,reduced){
-    const raised=reduced || phase!=='combat' ? 1 : Math.min(1,time/.82);
-    passage.style.opacity=phase==='combat' ? '1' : String(1-Number(layers[1].style.opacity));
-    const zoom=reduced ? 1 : 1+advance*advance*1.6;
-    passage.style.transform='scale('+raised*zoom+','+zoom+')';
-    layers[0].style.transform='scale('+zoom+')';
-  }
-  return {gate,figure,display,open};
+  return {gate,figure,display};
 }
