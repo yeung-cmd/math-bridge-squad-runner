@@ -17,6 +17,9 @@ export interface RescueFrame {
   charge: number | null;
   layers: number;
   defense: Defense;
+  isBossWave?: boolean;
+  ultFlash?: number;
+  hitFeedback?: { positive: boolean; age: number } | null;
 }
 
 function imageAsset(url: string) {
@@ -151,6 +154,8 @@ function drawShots(ctx: CanvasRenderingContext2D, frame: RescueFrame, reduced: b
 
 export function createRescuePainter(ctx: CanvasRenderingContext2D) {
   return (frame: RescueFrame, reduced: boolean) => {
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
     ctx.save();
     const pan = reduced ? 0 : -frame.lane * 3;
     ctx.translate(pan, 0);
@@ -177,14 +182,64 @@ export function createRescuePainter(ctx: CanvasRenderingContext2D) {
       const m = drones[i];
       const y = roadY(m.depth);
       while (ally >= 0 && teamY(ally) < y) drawSquadMember(ctx, frame, ally--, aspect, reduced);
+      const isBossUnit = !!frame.isBossWave && i === 0;
+      const mx = monsterX(m, frame.elapsed, reduced);
+      const scale = (.23 + m.depth * .92) * (isBossUnit ? 1.38 : 1);
+      if (isBossUnit) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(mx, y, 42 * scale, 11 * scale, 0, 0, TAU);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.globalAlpha = Math.min(1, .1 + m.depth * 40);
-      const scale = .23 + m.depth * .92;
-      paintMonster(ctx, m.variant, monsterX(m, frame.elapsed, reduced), y, scale,
+      paintMonster(ctx, m.variant, mx, y, scale,
         frame.elapsed * (m.variant ? 1.9 : 1.35) + m.id * .37, aspect, reduced);
       ctx.globalAlpha = 1;
     }
     while (ally >= 0) drawSquadMember(ctx, frame, ally--, aspect, reduced);
     drawShots(ctx, frame, reduced);
+    if (frame.hitFeedback && frame.hitFeedback.age >= 0 && frame.hitFeedback.age < 0.45) {
+      const p = frame.hitFeedback.age / 0.45;
+      const cx = teamX(0, frame.lane);
+      const cy = teamY(0) - 34;
+      ctx.save();
+      ctx.globalAlpha = 1 - p;
+      ctx.strokeStyle = frame.hitFeedback.positive ? '#5eead4' : '#fbbf24';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 16 + p * 34, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    const ult = Math.max(0, Math.min(1, frame.ultFlash ?? 0));
+    if (ult > 0) {
+      const sx = teamX(0, frame.lane);
+      const sy = teamY(0) - 68;
+      ctx.save();
+      const grad = ctx.createLinearGradient(sx, sy, 200, 40);
+      grad.addColorStop(0, `rgba(125, 211, 252, ${ult * 0.92})`);
+      grad.addColorStop(0.5, `rgba(254, 240, 138, ${ult * 0.88})`);
+      grad.addColorStop(1, `rgba(45, 212, 191, ${ult * 0.35})`);
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 18 * ult + 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(200, 48);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${ult})`;
+      ctx.lineWidth = 6 * ult + 2;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(103, 232, 249, ${ult * 0.85})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(200, 250, 40 + (1 - ult) * 190, 22 + (1 - ult) * 110, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
     if (lastHit < 330) {
       ctx.globalAlpha = .8 * (1 - lastHit / 330);
       rect(ctx, 22, 397, 356, 5, 2, '#ff674b');

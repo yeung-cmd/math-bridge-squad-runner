@@ -21,7 +21,7 @@ import {
   QUESTIONS_PER_LEVEL
 } from './utils/questionGenerator';
 import { soundFX } from './utils/sound';
-import { loadThree } from './utils/loadThree';
+import { prepareBridge } from './utils/bridgeField';
 import { isParkMuted, recordParkResult, setParkMuted } from './utils/parkProfile';
 import { addReinforcements, createDefense, launchVolley } from './utils/rescueDefense';
 import './components/legion.css';
@@ -150,7 +150,7 @@ export default function App({ onChooseGame }: { onChooseGame: () => void }) {
   const startNewGame = useCallback(async (modeId: QuestionModeId) => {
     setLoading(true);
     setLoadError(false);
-    try { await loadThree(); }
+    try { await prepareBridge(); }
     catch { setLoadError(true); setLoading(false); return; }
     setLoading(false);
     if (impactTimeoutRef.current) {

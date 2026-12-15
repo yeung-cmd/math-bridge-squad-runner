@@ -44,6 +44,9 @@ export interface FieldFrame {
   mode: QuestionModeId;
   bossTime: number;
   bossHp: number;
+  bossMaxHp?: number;
+  bossHitFlash?: number;
+  gateBurst?: { lane: Lane; positive: boolean; age: number } | null;
   armed: boolean;
   defense: Defense;
   reduced: boolean;
@@ -94,8 +97,11 @@ function beam(ctx: CanvasRenderingContext2D, sx: number, sy: number, tx: number,
 }
 
 export function drawBridge(ctx: CanvasRenderingContext2D, f: FieldFrame) {
+  ctx.imageSmoothingEnabled = true;
+  if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
   const aspect = Math.min(1.48, ctx.canvas.height * 400 / (ctx.canvas.width * 420));
   const boss = f.bossTime >= 0;
+  const hitFlash = Math.max(0, Math.min(1, f.bossHitFlash ?? 0));
   const zoom = f.reduced ? 1 : 1 + .045 * (f.question.index - 1 + f.gate) / 20;
   const pan = f.reduced ? 0 : -f.lane * 2;
   ctx.drawImage(fortress, 200 - 203 * zoom + pan, 72 - 73 * zoom, 406 * zoom, 422 * zoom);
@@ -110,14 +116,33 @@ export function drawBridge(ctx: CanvasRenderingContext2D, f: FieldFrame) {
   const bh = 141 * bossScale;
   const bw = bh * aspect;
   const by = 77 + 111 * bossScale;
+  const shakeX = !f.reduced && hitFlash > 0 ? Math.sin(f.time * 48) * hitFlash * 5 : 0;
   ctx.save();
   if (boss && f.bossHp <= 0) ctx.globalAlpha = .28;
   const hop = f.reduced ? 0 : Math.sin(f.time * 5) * bossScale * 2;
   ctx.fillStyle = '#48311b60';
   ctx.beginPath();
-  ctx.ellipse(200, by + 1, bw * .36, bh * .057, 0, 0, tau);
+  ctx.ellipse(200 + shakeX, by + 1, bw * .36, bh * .057, 0, 0, tau);
   ctx.fill();
-  ctx.drawImage(guardians, bossColumn[f.mode] * 256, 0, 256, 256, 200 - bw / 2, by - bh + hop, bw, bh);
+  ctx.drawImage(guardians, bossColumn[f.mode] * 256, 0, 256, 256, 200 + shakeX - bw / 2, by - bh + hop, bw, bh);
+  if (boss && hitFlash > 0) {
+    const cx = 200 + shakeX;
+    const cy = by - bh * .5 + hop;
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, bw * .62);
+    g.addColorStop(0, `rgba(255, 245, 160, ${hitFlash * 0.78})`);
+    g.addColorStop(1, 'rgba(255, 180, 60, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, bw * .62, 0, tau);
+    ctx.fill();
+    if (!f.reduced) {
+      ctx.strokeStyle = `rgba(255, 240, 145, ${hitFlash})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, bw * (.25 + (1 - hitFlash) * .45), 0, tau);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 
   const d = f.defense;
@@ -169,11 +194,33 @@ export function drawBridge(ctx: CanvasRenderingContext2D, f: FieldFrame) {
     ctx.arc(side(hit.x * Math.min(1, .35 + hit.depth * 4), hit.depth), ground(hit.depth) - 8, 3 + (f.reduced ? 2 : p * 15), 0, tau);
     ctx.stroke();
   }
+  if (f.gateBurst && f.gateBurst.age >= 0 && f.gateBurst.age < 0.45) {
+    const p = f.gateBurst.age / 0.45;
+    const gx = side((f.gateBurst.lane === 'LEFT' ? -1 : 1) * 113, 0.82);
+    const gy = ground(0.82) - 18;
+    ctx.save();
+    ctx.globalAlpha = 1 - p;
+    ctx.strokeStyle = f.gateBurst.positive ? '#5eead4' : '#fda4af';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(gx, gy, 10 + p * 42, 0, tau);
+    ctx.stroke();
+    if (!f.reduced) {
+      for (let i = 0; i < 8; i++) {
+        const a = i * tau / 8 + p * 0.6;
+        ctx.fillStyle = f.gateBurst.positive ? (i % 2 ? '#fde047' : '#38bdf8') : '#fb7185';
+        ctx.beginPath();
+        ctx.arc(gx + Math.cos(a) * p * 46, gy + Math.sin(a) * p * 30, 3 * (1 - p) + 1, 0, tau);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
   ctx.globalAlpha = 1;
-  if (boss && f.armed && f.bossTime > .8 && f.bossHp > 0 && f.bossTime < 3.1) {
-    for (let i = 0; i < Math.min(count, 9); i++) {
+  if (boss && f.armed && f.bossTime > .5 && f.bossHp > 0) {
+    for (let i = 0; i < Math.min(count, 10); i++) {
       const a = soldier(i, count, f.lane);
-      beam(ctx, a.x, a.y - 29, 178 + i * 5, by - bh * .46, (f.bossTime * 2.2 + i * .31) % 1, f.weapon.projectileColor);
+      beam(ctx, a.x, a.y - 29, 176 + i * 5.2, by - bh * .46, (f.bossTime * 2.4 + i * .29) % 1, f.weapon.projectileColor);
     }
   }
 }

@@ -207,10 +207,10 @@ export default function GameHub() {
           <ArrowRight size={22} className="shrink-0" aria-hidden="true" />
         </a>
 
-        {/* 分類一：3D 衝鋒守塔大作戰 */}
+        {/* 分類一：陽光衝鋒守塔大作戰 */}
         <section aria-labelledby="cat-calc" className="mb-7">
           <div className="hub-cat-head">
-            <h2 id="cat-calc" className="text-base sm:text-lg font-black text-sky-200">一、3D 衝鋒守塔大作戰</h2>
+            <h2 id="cat-calc" className="text-base sm:text-lg font-black text-sky-200">一、陽光衝鋒守塔大作戰</h2>
             <span className="text-xs font-bold text-slate-300">秒速計對搶增援・集氣開大絕擊退魔王</span>
           </div>
           <div className="grid gap-5 md:grid-cols-2">
@@ -239,12 +239,12 @@ export default function GameHub() {
                   <h3 className="mt-1 text-2xl font-black tracking-tight text-white">橋樑算術衝鋒</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  帶住小兵飛奔過海！每撞破一扇正解閘門就瘋狂增兵升武器，齊齊轟飛終點大魔王！
+                  帶住騎士兵團飛奔過海！撞破正解閘門狂招增援兼升級光束，齊齊轟爆五大巨獸首領！
                 </p>
                 <div className="game-tags" aria-label="玩法亮點">
-                  <span className="game-tag">3D 跨海兵團</span>
-                  <span className="game-tag">親手轟爆巨獸</span>
-                  <span className="game-tag">加減乘全涵蓋</span>
+                  <span className="game-tag">跨海騎士兵團</span>
+                  <span className="game-tag">三核交互魔王戰</span>
+                  <span className="game-tag">七種算術全涵蓋</span>
                   <span className="game-tag">武器爆升進化</span>
                 </div>
                 <span className="game-card-action">
@@ -277,9 +277,9 @@ export default function GameHub() {
                   左右閃避怪物來襲！秒答算式為機械人隊長充能，發射強光炮掃清大橋怪獸軍團！
                 </p>
                 <div className="game-tags" aria-label="玩法亮點">
-                  <span className="game-tag">3D 五層水晶塔</span>
+                  <span className="game-tag">五層星光能量塔</span>
                   <span className="game-tag">星光大絕清場</span>
-                  <span className="game-tag">加減乘全涵蓋</span>
+                  <span className="game-tag">七種算術全涵蓋</span>
                   <span className="game-tag">魔王壓軸波次</span>
                 </div>
                 <span className="game-card-action">
@@ -371,12 +371,12 @@ export default function GameHub() {
                   <h3 className="mt-1 text-2xl font-black tracking-tight text-white">數學神炮：雪地三路</h3>
                 </div>
                 <p className="text-sm leading-relaxed text-slate-300">
-                  高空拋物線神炮連發，睇穿誘餌門率領雙炮手千人混戰！挑戰 12 關冰雪王國，轟爆破城魔王戰車！
+                  高空拋物線神炮連發，睇穿誘餌門指揮千名騎士混戰！挑戰 12 關冰雪王國，擊破王冠巨騎士！
                 </p>
                 <div className="game-tags" aria-label="玩法亮點">
                   <span className="game-tag">冰雪 12 關戰役</span>
                   <span className="game-tag">拋物線神炮</span>
-                  <span className="game-tag">破城魔王戰車</span>
+                  <span className="game-tag">王冠巨騎士 Boss</span>
                   <span className="game-tag">千人同屏混戰</span>
                 </div>
                 <span className="game-card-action">
@@ -441,7 +441,7 @@ export default function GameHub() {
             >
               <div
                 className="game-card-banner"
-                style={{ backgroundImage: "url('./gem-king/cover.svg')", backgroundSize: 'cover', backgroundPosition: 'center' }}
+                style={{ backgroundImage: "url('./gem-king/cover.webp')", backgroundSize: 'cover', backgroundPosition: 'center' }}
               >
                 <div className="game-banner-top">
                   <span className="game-badge game-badge-siege">

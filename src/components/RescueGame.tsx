@@ -5,8 +5,7 @@ import { PauseModal } from './PauseModal';
 import { QuestionItem, QuestionModeId } from '../types/game';
 import { generateQuestionSet, QUESTION_MODES } from '../utils/questionGenerator';
 import { soundFX } from '../utils/sound';
-import { loadThree } from '../utils/loadThree';
-import { createRescueScene3D, type RescueSceneController } from '../utils/rescueScene3D';
+import { createRescuePainter, prepareArena, REWARD_TILES, SCENE_HEIGHT, SCENE_WIDTH, STARTING_ROBOTS } from '../utils/rescueScene';
 import { addReinforcements, createDefense, Defense, launchVolley, MAX_SHIELD, updateDefense } from '../utils/rescueDefense';
 import { isParkMuted, recordParkResult, setParkMuted } from '../utils/parkProfile';
 import './rescue.css';
@@ -16,8 +15,6 @@ const READY_MS = 3000;
 const ANSWER_LOCK_MS = 360;
 const FEEDBACK_MS = 1350;
 const TOWER_MS = 1700;
-const REWARD_TILES = 3;
-const STARTING_ROBOTS = 4;
 
 type Lane = -1 | 0 | 1;
 type Result = 'correct' | 'wrong' | 'timeout';
@@ -90,7 +87,7 @@ export default function RescueGame({ onChooseGame }: { onChooseGame: () => void 
     setLoading(true);
     setLoadError(false);
     try {
-      await loadThree();
+      await prepareArena();
     } catch {
       setLoading(false);
       setLoadError(true);
@@ -157,7 +154,7 @@ interface RunProps {
 function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute, onSettings, onRestart }: RunProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const scene3dRef = useRef<RescueSceneController | null>(null);
+  const painter = useRef<ReturnType<typeof createRescuePainter> | null>(null);
   const [initialRun] = useState(() => makeRun(seconds));
   const run = useRef(initialRun);
   const pausedRef = useRef(false);
@@ -165,7 +162,8 @@ function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute,
   const swipe = useRef<{ pointer: number; start: number } | null>(null);
   const [paused, setPaused] = useState(false);
   const [ultToast, setUltToast] = useState<string | null>(null);
-  const ultSeqRef = useRef(0);
+  const ultFlashRef = useRef(0);
+  const hitFeedbackRef = useRef<{ positive: boolean; age: number } | null>(null);
 
   const readView = () => {
     const { defense, ...state } = run.current;
@@ -188,7 +186,7 @@ function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute,
     const state = run.current;
     if (pausedRef.current || state.phase !== 'question' || state.ultCharge < 100) return;
     state.ultCharge = 0;
-    ultSeqRef.current += 1;
+    ultFlashRef.current = 1;
     // 清場 60% 當前逼近怪獸並回復 +20% 護盾
     const drones = state.defense.drones;
     const clearCount = Math.ceil(drones.length * 0.6);
@@ -199,7 +197,6 @@ function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute,
     }
     state.defense.shield = Math.min(MAX_SHIELD, state.defense.shield + 20);
     soundFX.playComboFever();
-    scene3dRef.current?.triggerUltimate();
     setUltToast('⚡ 星光超載！清場＋護盾回復 +20%！');
     window.setTimeout(() => setUltToast(null), 2000);
     updateView();
@@ -222,12 +219,12 @@ function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute,
       if (state.streak === 3 || state.streak === 5 || state.streak >= 8) {
         soundFX.playComboFever();
       }
-      scene3dRef.current?.triggerHitFeedback(true);
+      hitFeedbackRef.current = { positive: true, age: 0 };
     } else {
       state.streak = 0;
       state.reinforcements = addReinforcements(state.defense);
       soundFX.playOops();
-      scene3dRef.current?.triggerHitFeedback(false);
+      hitFeedbackRef.current = { positive: false, age: 0 };
     }
     state.feedbackMs = FEEDBACK_MS;
     state.selected = 0;
@@ -313,95 +310,94 @@ function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute,
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    let alive = true;
-    let observer: ResizeObserver | null = null;
-    let handle = 0;
+    const context = el.getContext('2d', { alpha: false });
+    if (!context) return;
+    painter.current = createRescuePainter(context);
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const resize = () => {
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      el.width = Math.max(1, Math.round((el.clientWidth || SCENE_WIDTH) * ratio));
+      el.height = Math.max(1, Math.round((el.clientHeight || SCENE_HEIGHT) * ratio));
+      context.setTransform(el.width / SCENE_WIDTH, 0, 0, el.height / SCENE_HEIGHT, 0, 0);
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(el);
 
-    loadThree()
-      .then((THREE) => {
-        if (!alive || !canvas.current) return;
-        const ctrl = createRescueScene3D(THREE, canvas.current);
-        scene3dRef.current = ctrl;
+    const state = run.current;
+    let handle = 0;
+    let lastTime: number | null = null;
+    let lastUpdate = 0;
 
-        const resize = () => {
-          if (!canvas.current) return;
-          ctrl.resize(canvas.current.clientWidth || 400, canvas.current.clientHeight || 440);
-        };
-        resize();
-        observer = new ResizeObserver(resize);
-        observer.observe(el);
+    const enter = (phase: Phase) => {
+      state.phase = phase;
+      state.phaseMs = 0;
+    };
 
-        const state = run.current;
-        let lastTime: number | null = null;
-        let lastUpdate = 0;
-
-        const enter = (phase: Phase) => {
-          state.phase = phase;
-          state.phaseMs = 0;
-        };
-
-        const tick = (time: number) => {
-          if (!alive) return;
-          if (pausedRef.current || document.hidden) {
-            lastTime = null;
-            handle = requestAnimationFrame(tick);
-            return;
-          }
-          const dt = lastTime === null ? 0 : Math.min(100, time - lastTime);
-          lastTime = time;
-          const previousPhase = state.phase;
-          const visualDt = Math.min(dt, 100);
-          state.phaseMs += dt;
-          state.feedbackMs = Math.max(0, state.feedbackMs - dt);
-          state.elapsed += visualDt / 1000;
-          state.lane += (state.targetLane - state.lane) * (reducedMotion.matches ? 1 : 1 - Math.exp(-visualDt / 65));
-
-          if (state.phase === 'ready' && state.phaseMs >= READY_MS) enter('question');
-          if (state.phase === 'question' || state.phase === 'finish') {
-            updateDefense(state.defense, visualDt);
-            if (state.defense.shield === 0) enter('summary');
-            else if (state.phase === 'question' && state.phaseMs >= limit) finishQuestion(true);
-            else if (state.phase === 'finish' && state.phaseMs >= FEEDBACK_MS) {
-              if (state.correct > 0) soundFX.playVictoryFanfare();
-              enter('tower');
-            }
-          } else if (state.phase === 'tower' && state.phaseMs >= TOWER_MS) {
-            enter('summary');
-          }
-
-          ctrl.render(
-            {
-              elapsed: state.elapsed,
-              lane: state.lane,
-              team: STARTING_ROBOTS + state.correct,
-              charge: state.phase === 'tower' ? state.phaseMs / TOWER_MS : null,
-              layers: Math.ceil(state.correct / 2),
-              defense: state.defense,
-              isBossWave: state.index === questions.length - 1,
-              ultShockwaveSeq: ultSeqRef.current,
-              reduced: reducedMotion.matches
-            },
-            visualDt / 1000
-          );
-
-          if (previousPhase !== state.phase || time - lastUpdate >= 100) {
-            lastUpdate = time;
-            updateView();
-          }
-          if (state.phase !== 'summary') handle = requestAnimationFrame(tick);
-        };
-
+    const tick = (time: number) => {
+      if (pausedRef.current || document.hidden) {
+        lastTime = null;
         handle = requestAnimationFrame(tick);
-      })
-      .catch(() => {});
+        return;
+      }
+      const dt = lastTime === null ? 0 : Math.min(100, time - lastTime);
+      lastTime = time;
+      const previousPhase = state.phase;
+      const visualDt = Math.min(dt, 100);
+      const dtSec = visualDt / 1000;
+      state.phaseMs += dt;
+      state.feedbackMs = Math.max(0, state.feedbackMs - dt);
+      state.elapsed += dtSec;
+      state.lane += (state.targetLane - state.lane) * (reducedMotion.matches ? 1 : 1 - Math.exp(-visualDt / 65));
+
+      if (ultFlashRef.current > 0) {
+        ultFlashRef.current = Math.max(0, ultFlashRef.current - dtSec * 1.45);
+      }
+      if (hitFeedbackRef.current) {
+        hitFeedbackRef.current.age += dtSec;
+        if (hitFeedbackRef.current.age >= 0.45) hitFeedbackRef.current = null;
+      }
+
+      if (state.phase === 'ready' && state.phaseMs >= READY_MS) enter('question');
+      if (state.phase === 'question' || state.phase === 'finish') {
+        updateDefense(state.defense, visualDt);
+        if (state.defense.shield === 0) enter('summary');
+        else if (state.phase === 'question' && state.phaseMs >= limit) finishQuestion(true);
+        else if (state.phase === 'finish' && state.phaseMs >= FEEDBACK_MS) {
+          if (state.correct > 0) soundFX.playVictoryFanfare();
+          enter('tower');
+        }
+      } else if (state.phase === 'tower' && state.phaseMs >= TOWER_MS) {
+        enter('summary');
+      }
+
+      painter.current?.(
+        {
+          elapsed: state.elapsed,
+          lane: state.lane,
+          team: STARTING_ROBOTS + state.correct,
+          charge: state.phase === 'tower' ? state.phaseMs / TOWER_MS : null,
+          layers: Math.ceil(state.correct / 2),
+          defense: state.defense,
+          isBossWave: state.index === questions.length - 1,
+          ultFlash: ultFlashRef.current,
+          hitFeedback: hitFeedbackRef.current
+        },
+        reducedMotion.matches
+      );
+
+      if (previousPhase !== state.phase || time - lastUpdate >= 100) {
+        lastUpdate = time;
+        updateView();
+      }
+      if (state.phase !== 'summary') handle = requestAnimationFrame(tick);
+    };
+
+    handle = requestAnimationFrame(tick);
 
     return () => {
-      alive = false;
       cancelAnimationFrame(handle);
-      observer?.disconnect();
-      scene3dRef.current?.dispose();
-      scene3dRef.current = null;
+      observer.disconnect();
     };
   }, [paused, limit, questions]);
 
@@ -419,7 +415,7 @@ function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute,
         </button>
         <div className="text-center leading-tight">
           <h1 ref={heading} tabIndex={-1} className="font-black text-sm outline-none">
-            星光燈塔保衛戰 3D
+            星光燈塔保衛戰
           </h1>
           <span className="text-[11px] text-teal-200/90 font-bold">
             {QUESTION_MODES[mode].shortTitle} · {seconds} 秒／題
@@ -470,7 +466,7 @@ function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute,
             </section>
           ) : (
             <section className="rescue-question text-center" aria-live="polite">
-              <h2 className="font-black text-xl">為 3D 水晶燈塔充能</h2>
+              <h2 className="font-black text-xl">為星光能量塔充能</h2>
               <p className="mt-1 text-sm text-teal-200">
                 {layers > 0 ? `準備點亮 ${layers} 層能量水晶塔！` : '本關沒有收集到能量'}
               </p>
@@ -501,7 +497,7 @@ function RescueRun({ questions, seconds, mode, autoAdvance, muted, onToggleMute,
             <canvas ref={canvas} aria-hidden="true" />
             {view.phase === 'ready' && (
               <div className="rescue-ready" role="status">
-                <span>守住 3D 水晶燈塔</span>
+                <span>守住星光能量塔</span>
                 <strong>{Math.max(1, Math.ceil((READY_MS - view.phaseMs) / 1000))}</strong>
               </div>
             )}
